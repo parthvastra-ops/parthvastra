@@ -3,6 +3,7 @@
 import { createBrowserClient } from '@supabase/ssr';
 import { useCallback, useEffect, useState } from 'react';
 import { apiUrl, type CustomerCard, type StoreBrand, supabaseConfig } from '../../../lib/config';
+import { fetchCustomerPass, joinCustomerPass } from '../../../lib/customer-api';
 
 const primary = 'min-h-12 w-full rounded-xl bg-[var(--wine)] px-4 py-3 font-semibold text-white disabled:opacity-60';
 const secondary = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--line)] px-4 py-2 font-semibold text-[var(--wine)]';
@@ -102,29 +103,26 @@ export default function LoyaltyCard({ slug, store, authFailed }: {
       setPhase('login');
       return;
     }
-    const response = await fetch(apiUrl('/customer/me?store_slug=' + encodeURIComponent(slug)), {
-      method: 'GET',
-      headers: { Authorization: 'Bearer ' + data.session.access_token },
-      cache: 'no-store',
+    const outcome = await fetchCustomerPass({
+      endpoint: apiUrl('/customer/me?store_slug=' + encodeURIComponent(slug)),
+      token: data.session.access_token,
       signal,
     });
-    const result = await response.json();
     if (signal?.aborted) return;
-    if (response.status === 401 || result.error === 'google_required') {
+    if (outcome.kind === 'login') {
       await supabase.auth.signOut({ scope: 'local' });
       if (!signal?.aborted) setPhase('login');
       return;
     }
-    if (response.status === 403 && result.error === 'owner_use_app') {
+    if (outcome.kind === 'owner_use_app') {
       await supabase.auth.signOut({ scope: 'local' });
       if (!signal?.aborted) {
-        setError('Use the owner app');
+        setError(outcome.message);
         setPhase('login');
       }
       return;
     }
-    if (!response.ok) throw new Error(result.message || 'Refresh failed');
-    setCard(result as CustomerCard);
+    setCard(outcome.card);
     setUpdatedAt(Date.now());
     setRetrying(false);
   }, [slug, supabase]);
@@ -144,30 +142,27 @@ export default function LoyaltyCard({ slug, store, authFailed }: {
           }
           return;
         }
-        const response = await fetch(apiUrl('/customer/join'), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token },
-          body: JSON.stringify({ store_slug: slug }),
-          cache: 'no-store',
+        const outcome = await joinCustomerPass({
+          endpoint: apiUrl('/customer/join'),
+          slug,
+          token: data.session.access_token,
           signal: abort.signal,
         });
-        const result = await response.json();
         if (abort.signal.aborted) return;
-        if (response.status === 401 || result.error === 'google_required') {
+        if (outcome.kind === 'login') {
           await supabase.auth.signOut({ scope: 'local' });
           if (!abort.signal.aborted) setPhase('login');
           return;
         }
-        if (response.status === 403 && result.error === 'owner_use_app') {
+        if (outcome.kind === 'owner_use_app') {
           await supabase.auth.signOut({ scope: 'local' });
           if (!abort.signal.aborted) {
-            setError('Use the owner app');
+            setError(outcome.message);
             setPhase('login');
           }
           return;
         }
-        if (!response.ok) throw new Error(result.message || 'Couldn’t open your loyalty card.');
-        setCard(result as CustomerCard);
+        setCard(outcome.card);
         setUpdatedAt(Date.now());
         setRetrying(false);
         setPhase('card');
