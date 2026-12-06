@@ -208,7 +208,8 @@ async function run(credentials) {
     for (const result of [firstJoin, secondJoin, fixtureMe]) {
       check(result.status === 200 && /^\d{6}$/.test(result.body.code ?? ''));
       check(Object.keys(result.body).sort().join(',') === 'code,customer_name,gift_ready,stamps,stamps_required,store');
-      check(Object.keys(result.body.store).sort().join(',') === 'address,google_review_url,logo_url,name');
+      check(Object.keys(result.body.store).sort().join(',') ===
+        'address,google_place_id,google_review_url,latitude,logo_url,longitude,name');
       check(result.body.code === firstJoin.body.code);
       check(Number.isInteger(result.body.stamps) && result.body.stamps >= 0);
       check(Number.isInteger(result.body.stamps_required) && result.body.stamps_required > 0);

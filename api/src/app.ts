@@ -7,11 +7,29 @@ import helmet from 'helmet';
 import { z } from 'zod';
 
 export const slug = z.string().max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const coordinate = (min: number, max: number) =>
+  z.preprocess(
+    value => (value === null || value === undefined || value === ''
+      ? null
+      : typeof value === 'string'
+        ? Number(value)
+        : value),
+    z.number().finite().min(min).max(max).nullable(),
+  ).optional().default(null);
+
+const optionalText = z.preprocess(
+  value => (value === undefined ? null : value),
+  z.string().nullable(),
+).optional().default(null);
+
 export const storeInfo = z.object({
   name: z.string(),
   logo_url: z.httpUrl().nullable(),
   address: z.string().nullable(),
   google_review_url: z.httpUrl().nullable(),
+  latitude: coordinate(-90, 90),
+  longitude: coordinate(-180, 180),
+  google_place_id: optionalText,
 });
 export const customerInfo = z.object({
   code: z.string().regex(/^\d{6}$/),

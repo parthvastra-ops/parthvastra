@@ -35,7 +35,8 @@ export function supabaseBackend(url: string, serviceKey: string): Backend {
     },
     async getStore(slug) {
       const { data, error } = await db.from('stores')
-        .select('id,name,logo_url,address,google_review_url').eq('slug', slug).maybeSingle();
+        .select('id,name,logo_url,address,google_review_url,latitude,longitude,google_place_id')
+        .eq('slug', slug).maybeSingle();
       if (error) raiseDatabaseError(error);
       return data;
     },

@@ -83,10 +83,15 @@ beforeAll(async () => {
   await db.exec('create role anon; create role authenticated; create role service_role bypassrls;' +
     'create schema auth; create table auth.users (id uuid primary key);');
   await db.exec(await readFile(new URL('../../supabase/migrations/20261206000100_loyalty.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261206000300_store_location.sql', import.meta.url), 'utf8'));
   for (const id of [staff, google, strangers, phoneStrangers, secondaryGoogle]) {
     await db.query('insert into auth.users values ($1)', [id]);
   }
-  await db.exec("insert into stores (slug, name, stamps_required) values ('parth-fashion', 'Parth Fashion', 2), ('elsewhere', 'Other store', 5)");
+  await db.exec(
+    "insert into stores (slug, name, address, stamps_required, latitude, longitude, google_place_id) values " +
+    "('parth-fashion', 'Parth Fashion', '12 MG Road, Pune', 2, 18.5204, 73.8567, 'ChIJTestPlace123'), " +
+    "('elsewhere', 'Other store', null, 5, null, null, null)",
+  );
   await db.query("insert into store_staff select $1, id from stores where slug = 'parth-fashion'", [staff]);
   const joined = await join().expect(200);
   const lookup = await api.post('/owner/lookup').auth('owner', { type: 'bearer' }).send({ code: joined.body.code }).expect(200);
@@ -109,10 +114,43 @@ describe('HTTP and SQL loyalty contract', () => {
       stamps: 0,
       stamps_required: 2,
       gift_ready: false,
-      store: { name: 'Parth Fashion', logo_url: null, address: null, google_review_url: null },
+      store: {
+        name: 'Parth Fashion',
+        logo_url: null,
+        address: '12 MG Road, Pune',
+        google_review_url: null,
+        latitude: 18.5204,
+        longitude: 73.8567,
+        google_place_id: 'ChIJTestPlace123',
+      },
     });
+    expect(Object.keys(first.body.store).sort()).toEqual([
+      'address',
+      'google_place_id',
+      'google_review_url',
+      'latitude',
+      'logo_url',
+      'longitude',
+      'name',
+    ]);
     expect(again.body).toEqual(first.body);
     expect(me.body).toEqual(first.body);
+
+    const storeRes = await api.get('/stores/elsewhere').expect(200);
+    expect(storeRes.body).toEqual({
+      name: 'Other store',
+      logo_url: null,
+      address: null,
+      google_review_url: null,
+      latitude: null,
+      longitude: null,
+      google_place_id: null,
+    });
+
+    await expect(db.query("update stores set latitude = 91 where slug = 'parth-fashion'")).rejects.toThrow();
+    await expect(db.query("update stores set latitude = -91 where slug = 'parth-fashion'")).rejects.toThrow();
+    await expect(db.query("update stores set longitude = 181 where slug = 'parth-fashion'")).rejects.toThrow();
+    await expect(db.query("update stores set longitude = -181 where slug = 'parth-fashion'")).rejects.toThrow();
   });
 
   it('authorizes both password and Google sessions for the owner UID, denies non-owners, and blocks customer passes for the owner', async () => {
