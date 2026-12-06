@@ -1,0 +1,4 @@
+storePassword=PASTE_KEYSTORE_PASSWORD_HERE
+keyPassword=PASTE_KEY_PASSWORD_HERE
+keyAlias=parth-owner
+storeFile=../release-keystore.jks

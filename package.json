@@ -1,0 +1,1 @@
+{"name":"parth-fashion-loyalty","private":true,"workspaces":["api","web"],"engines":{"node":">=22"},"scripts":{"test":"npm test -w api","build":"npm run build --workspaces","check-env":"node scripts/check-env.mjs","smoke-prod":"node scripts/smoke-prod.mjs"}}

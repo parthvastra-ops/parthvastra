@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: parth-loyalty-api
+    runtime: node
+    rootDir: api
+    region: singapore
+    plan: starter
+    autoDeploy: false
+    buildCommand: npm ci --prefix .. && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: OWNER_STORE_SLUG
+        value: parth-fashion
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false

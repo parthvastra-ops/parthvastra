@@ -1,0 +1,25 @@
+import { readFile } from 'node:fs/promises';
+import { parseEnv } from 'node:util';
+import { configFiles, invalidVariables } from './env-rules.mjs';
+
+for (const { path, rules, optional } of configFiles) {
+  const label = optional ? path + ' (optional CLI seed)' : path;
+  try {
+    const content = await readFile(new URL('../' + path, import.meta.url), 'utf8');
+    const values = path.endsWith('.json') ? JSON.parse(content) : parseEnv(content);
+    if (!values || typeof values !== 'object' || Array.isArray(values)) throw new Error();
+    const invalid = invalidVariables(rules, values);
+    if (optional && values.OWNER_EMAIL && values.OWNER_PHONE) {
+      invalid.push('OWNER_PHONE / OWNER_EMAIL (set at most one)');
+    }
+    if (invalid.length) {
+      console.log('FAIL ' + label + ' — fix ' + invalid.join(', '));
+      process.exitCode = 1;
+    } else {
+      console.log('PASS ' + label);
+    }
+  } catch {
+    console.log('FAIL ' + label + ' — file is missing or unreadable');
+    process.exitCode = 1;
+  }
+}

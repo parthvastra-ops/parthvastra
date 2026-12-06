@@ -1,0 +1,10 @@
+{
+  "_comment_SUPABASE_URL": "Project URL from Supabase Dashboard > Connect > Project URL.",
+  "SUPABASE_URL": "PASTE_SUPABASE_URL_HERE",
+  "_comment_SUPABASE_ANON_KEY": "Public anon/publishable key from Supabase Dashboard > Project Settings > API Keys.",
+  "SUPABASE_ANON_KEY": "PASTE_ANON_KEY_HERE",
+  "_comment_API_URL": "Deployed HTTPS URL of the Render/Railway loyalty API (never http or localhost).",
+  "API_URL": "https://PASTE_RENDER_API_DOMAIN_HERE",
+  "_comment_OWNER_EMAIL_LOGIN": "Use false for phone OTP, or true for email/password.",
+  "OWNER_EMAIL_LOGIN": "true"
+}

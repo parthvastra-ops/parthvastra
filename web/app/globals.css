@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --paper: #f8efe3;
+  --ink: #282019;
+  --wine: #702238;
+  --line: #e5d2bd;
+}
+
+body {
+  background: radial-gradient(ellipse at top, #fef9f1, var(--paper) 74%);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+}
+
+h1 { font-family: Georgia, serif; }
+button, a { -webkit-tap-highlight-color: transparent; }
