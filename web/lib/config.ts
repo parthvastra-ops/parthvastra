@@ -18,6 +18,9 @@ export interface StoreBrand {
   logo_url: string | null;
   address: string | null;
   google_review_url: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  google_place_id?: string | null;
 }
 
 export interface CustomerCard {

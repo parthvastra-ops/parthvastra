@@ -4,10 +4,91 @@ import { createBrowserClient } from '@supabase/ssr';
 import { useCallback, useEffect, useState } from 'react';
 import { apiUrl, type CustomerCard, type StoreBrand, supabaseConfig } from '../../../lib/config';
 import { fetchCustomerPass, joinCustomerPass } from '../../../lib/customer-api';
+import { buildDirectionsUrl, buildGoogleReviewUrl, isRealAddress } from '../../../lib/store-links';
 
 const primary = 'min-h-12 w-full rounded-xl bg-[var(--wine)] px-4 py-3 font-semibold text-white disabled:opacity-60';
-const secondary = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--line)] px-4 py-2 font-semibold text-[var(--wine)]';
 const POLL_MS = 5000;
+
+export function StorePassHeader({ branding }: { branding: StoreBrand }) {
+  const directionsUrl = buildDirectionsUrl(branding);
+  const addressText = isRealAddress(branding.address) ? branding.address.trim() : null;
+
+  return (
+    <header className="flex items-start justify-between gap-3 text-left">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        {branding.logo_url && (
+          <img
+            className="size-12 shrink-0 rounded-xl object-contain"
+            src={branding.logo_url}
+            alt=""
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          <h1 className="break-words text-2xl leading-tight text-[var(--wine)] sm:text-3xl">
+            {branding.name}
+          </h1>
+          {addressText && (
+            <p className="mt-1 break-words text-sm text-[#665447]">{addressText}</p>
+          )}
+        </div>
+      </div>
+      {directionsUrl && (
+        <a
+          href={directionsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Directions to ${branding.name}`}
+          className="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--line)] bg-white px-3 py-2 text-sm font-semibold text-[var(--wine)] transition-colors hover:bg-[#f8eddd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wine)]"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="size-4 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <polygon points="3 11 22 2 13 21 11 13 3 11" />
+          </svg>
+          <span className="max-[359px]:sr-only">Directions</span>
+        </a>
+      )}
+    </header>
+  );
+}
+
+export function StoreReviewLink({ branding }: { branding: StoreBrand }) {
+  const reviewUrl = buildGoogleReviewUrl(branding);
+  if (!reviewUrl) return null;
+
+  return (
+    <div className="mt-5 text-center">
+      <a
+        href={reviewUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-[var(--wine)] underline decoration-[var(--line)] underline-offset-4 transition-colors hover:bg-[#fffaf3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wine)]"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="size-4 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+        </svg>
+        <span>Review us on Google</span>
+      </a>
+      <p className="mt-0.5 text-xs text-[#665447]">Optional — share feedback anytime</p>
+    </div>
+  );
+}
 
 function isInAppBrowser(ua: string) {
   return /Instagram|FBAN|FBAV|WhatsApp|Line\/|Snapchat|; wv\)/i.test(ua);
@@ -282,10 +363,8 @@ export default function LoyaltyCard({ slug, store, authFailed }: {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-10">
       <section className="overflow-hidden rounded-3xl border border-[var(--line)] bg-[#fffaf3] shadow-[0_20px_60px_-40px_#73243a]">
         <div className="h-2 bg-[var(--wine)]" />
-        <div className="px-5 py-8 text-center sm:px-8">
-          {branding.logo_url && <img className="mx-auto mb-4 size-16 rounded-xl object-contain" src={branding.logo_url} alt="" />}
-          <h1 className="text-4xl leading-tight text-[var(--wine)]">{branding.name}</h1>
-          {branding.address && <p className="mt-3 text-sm text-[#665447]">{branding.address}</p>}
+        <div className="px-5 py-7 text-center sm:px-8 sm:py-8">
+          <StorePassHeader branding={branding} />
 
           {offline && phase !== 'card' && (
             <p className="mt-4 rounded-xl border border-[var(--line)] bg-[#f8eddd] px-3 py-2 text-sm text-[var(--wine)]" role="status">
@@ -360,22 +439,12 @@ export default function LoyaltyCard({ slug, store, authFailed }: {
                   {statusLabel}
                 </p>
               </div>
-
-              {branding.google_review_url && (
-                <a
-                  href={branding.google_review_url}
-                  className={secondary + ' mt-6'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Review on Google
-                </a>
-              )}
             </div>
           )}
           {error && <p className="mt-4 text-sm text-[var(--wine)]" role="alert">{error}</p>}
         </div>
       </section>
+      <StoreReviewLink branding={branding} />
     </main>
   );
 }
