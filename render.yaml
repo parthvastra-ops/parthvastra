@@ -4,7 +4,7 @@ services:
     runtime: node
     rootDir: api
     region: singapore
-    plan: starter
+    plan: free
     autoDeploy: false
     buildCommand: npm ci --prefix .. && npm run build
     startCommand: npm start
