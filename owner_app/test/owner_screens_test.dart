@@ -261,6 +261,100 @@ void main() {
           find.text('This app is for the store owner only.'),
           findsOneWidget,
         );
+
+        // 401 on /owner/me clears session with session-expired message
+        final expiredGateway = _StubGateway(currentUserId: 'expired-user-id');
+        final expiredDio = Dio();
+        expiredDio.httpClientAdapter = _StubAdapter(
+          (_) async => _jsonResponse({
+            'error': 'unauthorized',
+            'message': 'Sign in to continue',
+          }, status: 401),
+        );
+        notice.value = null;
+        await tester.pumpWidget(
+          ProviderScope(
+            key: UniqueKey(),
+            overrides: [
+              authFlagsProvider.overrideWithValue((email: true, phone: false)),
+              authGatewayProvider.overrideWithValue(expiredGateway),
+              apiProvider.overrideWithValue(expiredDio),
+              authNoticeProvider.overrideWithValue(notice),
+            ],
+            child: MaterialApp(
+              theme: buildOwnerTheme(),
+              home: const VerifyAccessScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(expiredGateway.signOutCalls, 1);
+        expect(notice.value, 'Your session expired. Sign in again.');
+
+        // 404 on /owner/me (e.g. API deploy pending) shows updating message, never 'Code not found'
+        final updatingGateway = _StubGateway(currentUserId: 'owner-id');
+        final updatingDio = Dio();
+        updatingDio.httpClientAdapter = _StubAdapter(
+          (_) async => _jsonResponse({
+            'error': 'not_found',
+            'message': 'Route not found',
+          }, status: 404),
+        );
+        notice.value = null;
+        await tester.pumpWidget(
+          ProviderScope(
+            key: UniqueKey(),
+            overrides: [
+              authFlagsProvider.overrideWithValue((email: true, phone: false)),
+              authGatewayProvider.overrideWithValue(updatingGateway),
+              apiProvider.overrideWithValue(updatingDio),
+              authNoticeProvider.overrideWithValue(notice),
+            ],
+            child: MaterialApp(
+              theme: buildOwnerTheme(),
+              home: const VerifyAccessScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(updatingGateway.signOutCalls, 0);
+        expect(
+          find.text('Server is updating, try again in a minute'),
+          findsOneWidget,
+        );
+        expect(find.text('Code not found'), findsNothing);
+
+        // Network/timeout errors on /owner/me also show updating message, never 'Code not found'
+        final timeoutGateway = _StubGateway(currentUserId: 'owner-id');
+        final timeoutDio = Dio();
+        timeoutDio.httpClientAdapter = _StubAdapter((options) async {
+          throw DioException.connectionTimeout(
+            requestOptions: options,
+            timeout: const Duration(seconds: 5),
+          );
+        });
+        await tester.pumpWidget(
+          ProviderScope(
+            key: UniqueKey(),
+            overrides: [
+              authFlagsProvider.overrideWithValue((email: true, phone: false)),
+              authGatewayProvider.overrideWithValue(timeoutGateway),
+              apiProvider.overrideWithValue(timeoutDio),
+              authNoticeProvider.overrideWithValue(notice),
+            ],
+            child: MaterialApp(
+              theme: buildOwnerTheme(),
+              home: const VerifyAccessScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(timeoutGateway.signOutCalls, 0);
+        expect(
+          find.text('Server is updating, try again in a minute'),
+          findsOneWidget,
+        );
+        expect(find.text('Code not found'), findsNothing);
       },
     );
 

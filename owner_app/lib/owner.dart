@@ -1143,14 +1143,11 @@ class _VerifyAccessScreenState extends ConsumerState<VerifyAccessScreen> {
         return;
       }
       if (mounted) {
-        setState(() => _error = _requestMessage(error));
+        setState(() => _error = _verifyAccessMessage(error));
       }
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _error =
-              'Could not verify owner access. Check your connection and try again.',
-        );
+        setState(() => _error = _serverUpdatingMessage);
       }
     } finally {
       if (mounted) setState(() => _checking = false);
@@ -1241,6 +1238,24 @@ class LoyaltyCard {
   final int required;
   final bool giftReady;
   final int cycle;
+}
+
+const String _serverUpdatingMessage =
+    'Server is updating, try again in a minute';
+
+String _verifyAccessMessage(DioException error) {
+  final status = error.response?.statusCode;
+  if (status == 401) return 'Your session expired. Sign in again.';
+  if (status == 403) return _notRegistered;
+  if (status == 404 ||
+      (status != null && status >= 500) ||
+      error.type == DioExceptionType.connectionError ||
+      error.type == DioExceptionType.connectionTimeout ||
+      error.type == DioExceptionType.sendTimeout ||
+      error.type == DioExceptionType.receiveTimeout) {
+    return _serverUpdatingMessage;
+  }
+  return _serverUpdatingMessage;
 }
 
 String _requestMessage(DioException error) {
