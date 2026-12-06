@@ -84,6 +84,7 @@ async function run(credentials) {
     const localApiEnv = { ...api };
     if (!(credentials?.password || seed.OWNER_PASSWORD)) {
       delete localApiEnv.OWNER_USER_ID;
+      localApiEnv.ALLOW_UNBOUND_OWNER = 'true';
     }
     if (!remoteApi) apiServer = await start('api/dist/index.js', [], 'api/', localApiEnv);
     if (!remoteWeb) webServer = await start('node_modules/next/dist/bin/next', ['start', '-p', '3000'], 'web/', web);
@@ -192,7 +193,11 @@ async function run(credentials) {
           identities: [{ provider: 'google' }],
         } : null;
       },
-    }, { webOrigin: api.WEB_ORIGIN, ownerStoreSlug: slug }));
+    }, {
+      webOrigin: api.WEB_ORIGIN,
+      ownerStoreSlug: slug,
+      ...(api.OWNER_USER_ID ? { ownerUserId: api.OWNER_USER_ID } : { allowUnboundOwner: true }),
+    }));
     fixtureAttempted = true;
     const callJoin = () => fixtureApi.post('/customer/join').auth(fixtureToken, { type: 'bearer' })
       .send({ store_slug: slug }).timeout(20000);

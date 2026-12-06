@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp, type Backend, type Store } from '../src/app.js';
 import { raiseDatabaseError } from '../src/backend.js';
+import { parseApiEnv } from '../src/config.js';
 
 const db = new PGlite();
 const staff = randomUUID();
@@ -19,6 +20,13 @@ const auth = {
   phoneOwner: { id: staff, phone: '+919876543210', app_metadata: { provider: 'phone' }, identities: [{ provider: 'phone' }] },
   google: { id: google, email: 'customer@example.com', user_metadata: { name: 'Anita' }, identities: [{ provider: 'google' }] },
   outsider: { id: strangers, email: 'stranger@example.com', app_metadata: { provider: 'email' }, identities: [{ provider: 'email' }] },
+  emailSpoofer: {
+    id: strangers,
+    email: 'parthvastra@gmail.com',
+    user_metadata: { email: 'parthvastra@gmail.com', role: 'owner' },
+    app_metadata: { provider: 'google', role: 'owner' },
+    identities: [{ provider: 'google' }],
+  },
   phoneOutsider: { id: phoneStrangers, phone: '+919999999999', app_metadata: { provider: 'phone' }, identities: [{ provider: 'phone' }] },
 } as unknown as Record<string, User>;
 
@@ -149,6 +157,42 @@ describe('HTTP and SQL loyalty contract', () => {
     await lockedOnlyApi.get('/owner/me').auth('outsider', { type: 'bearer' }).expect(403);
     await lockedOnlyApi.post('/owner/lookup').auth('outsider', { type: 'bearer' })
       .send({ code: joined.body.code }).expect(403);
+    await lockedOnlyApi.post('/owner/stamp').auth('outsider', { type: 'bearer' })
+      .set('Idempotency-Key', randomUUID()).send({ card_id: cardId }).expect(403);
+    await lockedOnlyApi.post('/owner/undo').auth('outsider', { type: 'bearer' })
+      .set('Idempotency-Key', randomUUID()).send({ card_id: cardId }).expect(403);
+    await lockedOnlyApi.post('/owner/redeem').auth('outsider', { type: 'bearer' })
+      .set('Idempotency-Key', randomUUID()).send({ card_id: cardId }).expect(403);
+
+    // Even if user.id matches OWNER_USER_ID, removing them from store_staff still denies all owner routes.
+    const noStaffRowApi = request(createApp({
+      ...backend,
+      isStaff: async () => false,
+    }, { webOrigin: 'https://loyalty.example.com', ownerStoreSlug: 'parth-fashion', ownerUserId: staff }));
+    await noStaffRowApi.get('/owner/me').auth('owner', { type: 'bearer' }).expect(403);
+    await noStaffRowApi.post('/owner/lookup').auth('owner', { type: 'bearer' })
+      .send({ code: joined.body.code }).expect(403);
+    await noStaffRowApi.post('/owner/stamp').auth('owner', { type: 'bearer' })
+      .set('Idempotency-Key', randomUUID()).send({ card_id: cardId }).expect(403);
+    await noStaffRowApi.post('/owner/undo').auth('owner', { type: 'bearer' })
+      .set('Idempotency-Key', randomUUID()).send({ card_id: cardId }).expect(403);
+    await noStaffRowApi.post('/owner/redeem').auth('owner', { type: 'bearer' })
+      .set('Idempotency-Key', randomUUID()).send({ card_id: cardId }).expect(403);
+
+    // Email or user_metadata spoofing NEVER grants owner access (auth user.id only).
+    await api.get('/owner/me').auth('emailSpoofer', { type: 'bearer' }).expect(403);
+    await api.post('/owner/lookup').auth('emailSpoofer', { type: 'bearer' })
+      .send({ code: joined.body.code }).expect(403);
+    await api.post('/owner/stamp').auth('emailSpoofer', { type: 'bearer' })
+      .set('Idempotency-Key', randomUUID()).send({ card_id: cardId }).expect(403);
+    await api.post('/owner/undo').auth('emailSpoofer', { type: 'bearer' })
+      .set('Idempotency-Key', randomUUID()).send({ card_id: cardId }).expect(403);
+    await api.post('/owner/redeem').auth('emailSpoofer', { type: 'bearer' })
+      .set('Idempotency-Key', randomUUID()).send({ card_id: cardId }).expect(403);
+
+    // Normal Google user sharing an unrelated check never gets blocked; spoofed email non-owner gets normal pass.
+    await api.post('/customer/join').auth('emailSpoofer', { type: 'bearer' })
+      .send({ store_slug: 'parth-fashion' }).expect(200);
 
     // Owner account signing in on customer website must not create a customer pass.
     const ownerJoinCustomer = await api.post('/customer/join')
@@ -214,10 +258,67 @@ describe('HTTP and SQL loyalty contract', () => {
     }
   });
 
+  it('fails closed on boot unless OWNER_USER_ID is a valid UUID (or explicit dev opt-in outside production)', () => {
+    const baseEnv = {
+      SUPABASE_URL: 'https://example.supabase.co',
+      SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_test_key_value',
+      WEB_ORIGIN: 'https://loyalty.example.com',
+      OWNER_STORE_SLUG: 'parth-fashion',
+      PORT: '4000',
+      TRUST_PROXY_HOPS: '1',
+    };
+
+    const prodMissing = parseApiEnv({ ...baseEnv, NODE_ENV: 'production' });
+    expect(prodMissing.ok).toBe(false);
+    if (!prodMissing.ok) {
+      expect(prodMissing.fields).toContain('OWNER_USER_ID');
+      expect(prodMissing.message).toContain('OWNER_USER_ID');
+    }
+
+    const prodBypassAttempt = parseApiEnv({ ...baseEnv, NODE_ENV: 'production', ALLOW_UNBOUND_OWNER: 'true' });
+    expect(prodBypassAttempt.ok).toBe(false);
+    if (!prodBypassAttempt.ok) expect(prodBypassAttempt.fields).toContain('OWNER_USER_ID');
+
+    const invalidSecretSentinel = 'not-a-valid-owner-uuid-value';
+    const invalidUuid = parseApiEnv({ ...baseEnv, NODE_ENV: 'production', OWNER_USER_ID: invalidSecretSentinel });
+    expect(invalidUuid.ok).toBe(false);
+    if (!invalidUuid.ok) {
+      expect(invalidUuid.fields).toContain('OWNER_USER_ID');
+      expect(invalidUuid.message).not.toContain(invalidSecretSentinel);
+    }
+
+    const devMissing = parseApiEnv({ ...baseEnv, NODE_ENV: 'development' });
+    expect(devMissing.ok).toBe(false);
+
+    const devOptIn = parseApiEnv({ ...baseEnv, NODE_ENV: 'development', ALLOW_UNBOUND_OWNER: 'true' });
+    expect(devOptIn.ok).toBe(true);
+
+    const prodValid = parseApiEnv({ ...baseEnv, NODE_ENV: 'production', OWNER_USER_ID: staff });
+    expect(prodValid.ok).toBe(true);
+
+    expect(() => createApp(backend, {
+      webOrigin: 'https://loyalty.example.com',
+      ownerStoreSlug: 'parth-fashion',
+    })).toThrow(/OWNER_USER_ID/);
+
+    const previousEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      expect(() => createApp(backend, {
+        webOrigin: 'https://loyalty.example.com',
+        ownerStoreSlug: 'parth-fashion',
+        allowUnboundOwner: true,
+      })).toThrow(/OWNER_USER_ID/);
+    } finally {
+      process.env.NODE_ENV = previousEnv;
+    }
+  });
+
   it('exposes health checks, strict multi-origin CORS, and proxy-aware IP rate limiting', async () => {
     const prodApp = request(createApp(backend, {
       webOrigin: 'https://loyalty.example.com, https://shop.example.com',
       ownerStoreSlug: 'parth-fashion',
+      ownerUserId: staff,
       trustProxyHops: 1,
     }));
 
@@ -229,6 +330,7 @@ describe('HTTP and SQL loyalty contract', () => {
     const downApp = request(createApp({ ...backend, ready: async () => false }, {
       webOrigin: 'https://loyalty.example.com',
       ownerStoreSlug: 'parth-fashion',
+      ownerUserId: staff,
     }));
     await downApp.get('/health/ready').expect(503);
 

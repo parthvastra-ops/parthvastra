@@ -72,7 +72,7 @@ Configure these environment variables in **Render Dashboard > Service > Environm
 | `PORT` | `10000` (Render default; Railway injects `PORT` automatically) | No |
 | `TRUST_PROXY_HOPS` | `1` (Render and Railway sit behind 1 reverse proxy hop) | No |
 | `OWNER_STORE_SLUG` | `parth-fashion` (or your store slug) | No |
-| `OWNER_USER_ID` | Optional Supabase `auth.users` UUID lock for the single store owner | No |
+| `OWNER_USER_ID` | **Required in production:** Supabase `auth.users` UUID lock for the single store owner (API refuses to boot if missing or invalid) | No |
 | `WEB_ORIGIN` | Comma-separated exact web origins, e.g. `https://YOUR-VERCEL.vercel.app,https://YOUR-CUSTOM-DOMAIN` | No |
 | `SUPABASE_URL` | `https://<project-ref>.supabase.co` | No |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase `service_role` or `sb_secret_...` key | **Yes (`sync: false`)** |

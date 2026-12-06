@@ -21,6 +21,7 @@ export const configFiles = [
     WEB_ORIGIN: isHttpOrigins,
     OWNER_STORE_SLUG: isSlug,
     OWNER_USER_ID: value => value === undefined || value === '' || isUuid(value),
+    ALLOW_UNBOUND_OWNER: value => value === undefined || value === '' || value === 'true' || value === 'false',
     PORT: isInteger(1, 65535),
     TRUST_PROXY_HOPS: isInteger(0, Number.MAX_SAFE_INTEGER),
   } },

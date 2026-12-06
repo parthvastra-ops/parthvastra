@@ -73,10 +73,24 @@ export function createApp(
     webOrigin: string | string[];
     ownerStoreSlug: string;
     ownerUserId?: string;
+    allowUnboundOwner?: boolean;
     trustProxyHops?: number;
     requestTimeoutMs?: number;
   },
 ) {
+  const isProd = process.env.NODE_ENV === 'production';
+  const normalizedOwnerUserId = config.ownerUserId?.trim() || undefined;
+  if (normalizedOwnerUserId) {
+    if (!z.uuid().safeParse(normalizedOwnerUserId).success) {
+      throw new Error('OWNER_USER_ID must be a valid UUID');
+    }
+  } else if (isProd || config.allowUnboundOwner !== true) {
+    throw new Error(
+      isProd
+        ? 'OWNER_USER_ID must be a valid UUID when NODE_ENV=production'
+        : 'OWNER_USER_ID must be set (or opt in with allowUnboundOwner outside production)',
+    );
+  }
   const app = express();
   const allowedOrigins = normalizeOrigins(config.webOrigin);
   app.set('trust proxy', config.trustProxyHops ?? 1);
@@ -158,9 +172,12 @@ export function createApp(
   const requireStaff: RequestHandler = async (_req, res, next) => {
     const user: User = res.locals.user;
     const store = await backend.getStore(config.ownerStoreSlug);
+    const ownerMatches = normalizedOwnerUserId
+      ? user.id === normalizedOwnerUserId
+      : !isProd && config.allowUnboundOwner === true;
     if (
       !store ||
-      (config.ownerUserId && user.id !== config.ownerUserId) ||
+      !ownerMatches ||
       !await backend.isStaff(store.id, user.id)
     ) {
       throw new ApiError(403, 'not_staff', notOwnerMessage);
@@ -171,7 +188,7 @@ export function createApp(
 
   const forbidOwnerCustomerPass = async (storeId: string, userId: string) => {
     if (
-      (config.ownerUserId && userId === config.ownerUserId) ||
+      (normalizedOwnerUserId && userId === normalizedOwnerUserId) ||
       await backend.isStaff(storeId, userId)
     ) {
       throw new ApiError(403, 'owner_use_app', 'Use the owner app');
