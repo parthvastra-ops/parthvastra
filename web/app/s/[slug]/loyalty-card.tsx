@@ -13,14 +13,18 @@ function isInAppBrowser(ua: string) {
 }
 
 function StampSlot({ filled, isGift }: { filled: boolean; isGift: boolean }) {
-  const base = 'flex size-10 items-center justify-center rounded-full border transition-colors';
+  const base = 'flex size-9 items-center justify-center rounded-full border transition-all duration-200';
   const style = filled
-    ? 'border-[var(--wine)] bg-[var(--wine)] text-white'
-    : 'border-[var(--line)] bg-[#fffaf3] text-[#8a7566]';
+    ? isGift
+      ? 'border-[var(--wine)] bg-[var(--wine)] text-[#fffaf3] ring-2 ring-[#e5d2bd] shadow-[0_4px_12px_-4px_rgba(112,34,56,0.55)]'
+      : 'border-[var(--wine)] bg-[var(--wine)] text-[#fffaf3] shadow-[0_2px_8px_-3px_rgba(112,34,56,0.45)]'
+    : isGift
+      ? 'border-[var(--line)] bg-[#f8eddd] text-[var(--wine)]/70'
+      : 'border-dashed border-[#ceb89e] bg-[#fffaf3] text-[#9b8473]';
   return (
     <span className={`${base} ${style}`} aria-hidden="true">
       {isGift ? (
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2">
+        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M20 12v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8" />
           <path d="M2 7h20v5H2z" />
           <path d="M12 21V7" />
@@ -28,26 +32,31 @@ function StampSlot({ filled, isGift }: { filled: boolean; isGift: boolean }) {
           <path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z" />
         </svg>
       ) : filled ? (
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5">
+        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.5">
           <path d="M5 13l4 4L19 7" />
         </svg>
-      ) : null}
+      ) : (
+        <span className="size-1.5 rounded-full bg-[#d8c3ab]" />
+      )}
     </span>
   );
 }
 
 function CardSkeleton() {
   return (
-    <div className="mt-8 space-y-4 animate-pulse" aria-label="Loading your loyalty card">
+    <div className="mt-7 animate-pulse" aria-label="Loading your loyalty card">
       <div className="rounded-2xl border border-[var(--line)] bg-[#f8eddd] px-4 py-6">
-        <div className="mx-auto h-4 w-36 rounded bg-[#e5d2bd]" />
+        <div className="mx-auto h-3.5 w-36 rounded bg-[#e5d2bd]" />
         <div className="mx-auto mt-3 h-11 w-44 rounded bg-[#e5d2bd]" />
         <div className="mx-auto mt-3 h-5 w-24 rounded bg-[#e5d2bd]" />
       </div>
-      <div className="flex justify-center gap-2">
-        {Array.from({ length: 5 }, (_, index) => (
-          <span key={index} className="size-10 rounded-full bg-[#e5d2bd]" />
-        ))}
+      <div className="mt-6 border-t border-dashed border-[var(--line)] pt-5">
+        <div className="flex justify-center gap-2.5">
+          {Array.from({ length: 5 }, (_, index) => (
+            <span key={index} className="size-9 rounded-full bg-[#e5d2bd]" />
+          ))}
+        </div>
+        <div className="mx-auto mt-3 h-4 w-28 rounded bg-[#e5d2bd]" />
       </div>
     </div>
   );
@@ -106,6 +115,14 @@ export default function LoyaltyCard({ slug, store, authFailed }: {
       if (!signal?.aborted) setPhase('login');
       return;
     }
+    if (response.status === 403 && result.error === 'owner_use_app') {
+      await supabase.auth.signOut({ scope: 'local' });
+      if (!signal?.aborted) {
+        setError('Use the owner app');
+        setPhase('login');
+      }
+      return;
+    }
     if (!response.ok) throw new Error(result.message || 'Refresh failed');
     setCard(result as CustomerCard);
     setUpdatedAt(Date.now());
@@ -139,6 +156,14 @@ export default function LoyaltyCard({ slug, store, authFailed }: {
         if (response.status === 401 || result.error === 'google_required') {
           await supabase.auth.signOut({ scope: 'local' });
           if (!abort.signal.aborted) setPhase('login');
+          return;
+        }
+        if (response.status === 403 && result.error === 'owner_use_app') {
+          await supabase.auth.signOut({ scope: 'local' });
+          if (!abort.signal.aborted) {
+            setError('Use the owner app');
+            setPhase('login');
+          }
           return;
         }
         if (!response.ok) throw new Error(result.message || 'Couldn’t open your loyalty card.');
@@ -302,40 +327,49 @@ export default function LoyaltyCard({ slug, store, authFailed }: {
           )}
 
           {phase === 'card' && card && (
-            <div className="mt-8">
-              <div className="rounded-2xl border border-[var(--line)] bg-[#f8eddd] px-2 py-5">
-                <p id="billing-label" className="text-sm font-semibold">Show this code at billing</p>
-                <p aria-describedby="billing-label" className="mt-2 select-all whitespace-nowrap font-mono text-[clamp(2rem,10vw,3.5rem)] font-bold leading-tight tabular-nums">
+            <div className="mt-7">
+              <div className="rounded-2xl border border-[var(--line)] bg-[#f8eddd] px-3 py-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]">
+                <p id="billing-label" className="text-xs font-semibold uppercase tracking-[0.14em] text-[#665447]">
+                  Show this code at billing
+                </p>
+                <p aria-describedby="billing-label" className="mt-2.5 select-all whitespace-nowrap font-mono text-[clamp(2.25rem,11vw,3.75rem)] font-bold leading-none tracking-tight text-[var(--ink)] tabular-nums">
                   {card.code.slice(0, 3) + ' ' + card.code.slice(3)}
                 </p>
-                <button className="mt-2 min-h-11 px-3 font-semibold text-[var(--wine)] underline underline-offset-4" onClick={copyCode}>
+                <button className="mt-2 min-h-11 px-3 text-sm font-semibold text-[var(--wine)] underline underline-offset-4" onClick={copyCode}>
                   {copied ? 'Copied' : 'Copy code'}
                 </button>
               </div>
 
-              <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[#fffaf3] px-4 py-4">
-                <div className="flex flex-wrap items-center justify-center gap-2" aria-label={`${card.stamps} of ${card.stamps_required} stamps`}>
+              <div className="mt-6 border-t border-dashed border-[var(--line)] pt-5">
+                <div className="flex flex-wrap items-center justify-center gap-2.5" aria-label={`${card.stamps} of ${card.stamps_required} stamps`}>
                   {Array.from({ length: card.stamps_required }, (_, index) => {
                     const isGift = index === card.stamps_required - 1;
                     const filled = index < card.stamps || (isGift && card.gift_ready);
                     return <StampSlot key={index} filled={filled} isGift={isGift} />;
                   })}
                 </div>
-                <p className="mt-3 text-sm font-semibold text-[#4f3e32]">
+                <p className="mt-3 text-sm font-medium text-[#4f3e32]">
                   {card.stamps} of {card.stamps_required} stamps
                 </p>
                 {card.gift_ready && (
-                  <p className="mt-2 rounded-xl bg-[var(--wine)] px-3 py-2 text-sm font-semibold text-white" role="status">
+                  <p className="mx-auto mt-3 flex w-fit items-center justify-center gap-2 rounded-xl border border-[var(--wine)]/25 bg-[#f8eddd] px-3.5 py-2 text-sm font-semibold text-[var(--wine)]" role="status">
+                    <span className="size-2 rounded-full bg-[var(--wine)]" aria-hidden="true" />
                     Gift ready! Show your code at billing
                   </p>
                 )}
-                <p className="mt-2 text-xs text-[#7b6759]" role="status">{statusLabel}</p>
+                <p className="mx-auto mt-2.5 flex w-fit items-center justify-center gap-1.5 text-xs text-[#7b6759]" role="status">
+                  <span
+                    className={`size-1.5 rounded-full ${offline || retrying ? 'bg-[#b7791f]' : 'bg-[var(--wine)]/55'}`}
+                    aria-hidden="true"
+                  />
+                  {statusLabel}
+                </p>
               </div>
 
               {branding.google_review_url && (
                 <a
                   href={branding.google_review_url}
-                  className={secondary + ' mt-5'}
+                  className={secondary + ' mt-6'}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

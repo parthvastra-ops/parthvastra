@@ -5,6 +5,8 @@
   "SUPABASE_ANON_KEY": "PASTE_ANON_KEY_HERE",
   "_comment_API_URL": "Use your PC's LAN IPv4 address on a physical phone because localhost points to the phone. On an Android emulator use 10.0.2.2, or localhost on an iOS simulator.",
   "API_URL": "http://PASTE_YOUR_PC_LAN_IP:4000",
-  "_comment_OWNER_EMAIL_LOGIN": "Use false for phone OTP, or true for email/password. Configure the provider in Supabase Dashboard > Authentication > Sign In / Providers.",
-  "OWNER_EMAIL_LOGIN": "false"
+  "_comment_OWNER_EMAIL_LOGIN": "Set true to allow email and password sign-in.",
+  "OWNER_EMAIL_LOGIN": "true",
+  "_comment_OWNER_PHONE_LOGIN": "Set true to enable Indian mobile +91 OTP sign-in and phone linking in Settings (requires SMS provider in Supabase).",
+  "OWNER_PHONE_LOGIN": "false"
 }

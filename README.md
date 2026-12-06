@@ -16,7 +16,7 @@ For full production deployment instructions (Supabase, Render/Railway, Vercel, s
 1. Create a project and fill in `api/.env`, `web/.env.local`, and `owner_app/dart_defines.json` using [SETUP_KEYS.md](SETUP_KEYS.md). If a local file is missing after a fresh checkout, copy `api/.env.example` to `api/.env`, `web/.env.example` to `web/.env.local`, and `owner_app/dart_defines.example.json` to `owner_app/dart_defines.json`. The Flutter `.env.example` lists the equivalent Dart defines.
 2. Enable Google under Supabase Auth. Configure your Google OAuth web client and add the Supabase Google callback URL shown in its provider settings to Google’s authorized redirect URIs. Enter the Google client ID and secret in Supabase. [Google provider setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 3. In Supabase Auth URL Configuration, set the site URL to your customer web origin. Allow `http://localhost:3000/auth/callback**` for local development and `https://YOUR_WEB_DOMAIN/auth/callback**` for production. The suffix permits the store slug query parameter used by the OAuth callback. [Supabase redirect URL patterns](https://supabase.com/docs/guides/auth/redirect-urls)
-4. Enable Phone Auth and configure an SMS provider that can deliver to Indian mobile numbers. Keep the Supabase SMS OTP length at six digits. For password login instead, enable the Email provider, create a confirmed owner email/password user in Supabase Auth, and set `OWNER_EMAIL_LOGIN` to `"true"` in `owner_app/dart_defines.json`. [Phone Auth setup](https://supabase.com/docs/guides/auth/phone-login)
+4. Ensure **Email** auth is enabled for the existing owner password login, and set `OWNER_EMAIL_LOGIN` to `"true"` in `owner_app/dart_defines.json`. To also enable Indian `+91` mobile OTP sign-in (`OWNER_PHONE_LOGIN: "true"`), enable **Phone** under **Supabase Dashboard > Authentication > Sign In / Providers > Phone**, configure an SMS provider that can deliver to Indian mobile numbers (checking your provider's current India DLT rules and per-SMS pricing), keep OTP length at six digits, and see [DEPLOY.md](DEPLOY.md) for rate limits and test numbers. [Phone Auth setup](https://supabase.com/docs/guides/auth/phone-login)
 5. Run [the migration](supabase/migrations/20261206000100_loyalty.sql) once in the project SQL editor. For local Supabase or a CLI-managed project, apply the migration using the CLI workflow instead. The migration enables RLS and revokes client access to every loyalty table and RPC.
 
 ## 2. Install and seed
@@ -27,10 +27,10 @@ Use Node.js 22 or newer and npm. Run commands from the repository root unless in
 npm ci
 ```
 
-For a new phone owner, first create the account using the server-side utility below. Existing Auth users can skip this command. Phone sign-in uses Supabase’s existing-user mode.
+To register a staff phone number on an existing staff Auth user by email (avoiding duplicate users), or to create a new confirmed phone user and grant `store_staff` access for `OWNER_STORE_SLUG`, run the server-side utility below. Phone sign-in uses Supabase’s `shouldCreateUser: false` mode.
 
 ```sh
-node --env-file=api/.env api/scripts/register-phone.mjs +919876543210
+node --env-file=api/.env api/scripts/register-phone.mjs +919876543210 owner@example.com
 ```
 
 **Dashboard seed.** Run [seed-default-store.sql](supabase/seed-default-store.sql) in the Supabase SQL Editor. In Authentication > Users, copy the owner's User UID, then run this statement with that UID:

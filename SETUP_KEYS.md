@@ -20,8 +20,8 @@ See [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-key
 | --- | --- | --- |
 | `api/.env` | `WEB_ORIGIN`, `OWNER_STORE_SLUG`, `PORT`, `TRUST_PROXY_HOPS` | `http://localhost:3000` (comma-separated in production), `parth-fashion`, `4000`, `0` (`1` behind Render/Railway) |
 | `web/.env.local` | `NEXT_PUBLIC_API_URL` | `http://localhost:4000` (`https://` non-localhost in production) |
-| `owner_app/dart_defines.json` | `OWNER_EMAIL_LOGIN` | `"false"` uses phone OTP |
-| `owner_app/dart_defines.production.json` | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `API_URL`, `OWNER_EMAIL_LOGIN` | Production release defines (`https://` required; gitignored) |
+| `owner_app/dart_defines.json` | `OWNER_EMAIL_LOGIN`, `OWNER_PHONE_LOGIN` | `"true"`, `"false"` (`OWNER_PHONE_LOGIN="true"` enables `+91` Mobile OTP sign-in and **Settings > Mobile number**) |
+| `owner_app/dart_defines.production.json` | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `API_URL`, `OWNER_EMAIL_LOGIN`, `OWNER_PHONE_LOGIN` | Production release defines (`https://` required; gitignored) |
 | `owner_app/android/key.properties` | `storePassword`, `keyPassword`, `keyAlias`, `storeFile` | Android release signing config from `key.properties.example` (gitignored) |
 | `supabase/.env` | `STORE_SLUG`, `STORE_NAME`, `STORE_STAMPS_REQUIRED` | `parth-fashion`, `Parth Fashion`, `5` |
 | `supabase/.env` | `STORE_LOGO_URL`, `STORE_ADDRESS`, `STORE_GOOGLE_REVIEW_URL`, `OWNER_PHONE`, `OWNER_EMAIL` | Blank. Set at most one owner identifier for the optional CLI seed. |
@@ -76,5 +76,7 @@ flutter build apk --release --dart-define-from-file=dart_defines.production.json
 - **Localhost on a phone** — For a physical phone, use the PC's Wi-Fi IPv4 address, connect both devices to the same network, and allow inbound TCP port 4000 in the PC firewall if needed. The app's local HTTP setup is for debug builds.
 - **Google redirect URL** — In Supabase Dashboard > Authentication > URL Configuration, allow `http://localhost:3000/auth/callback**`. In the Google OAuth client, add the Supabase provider callback URL displayed in Supabase.
 - **Owner receives 403** — Supabase Auth sign-in and store access are separate. Verify there is a `store_staff` row for the owner's Auth user ID and the store matching `OWNER_STORE_SLUG`.
+- **SMS sign-in says unavailable** — `"SMS sign-in is not available right now, use email instead"` means the Supabase Phone provider / SMS gateway is not enabled yet. Keep `OWNER_PHONE_LOGIN` set to `"false"` until you configure an SMS provider in **Supabase Dashboard > Authentication > Sign In / Providers > Phone** (see [DEPLOY.md](DEPLOY.md)).
+- **OTP expired or rate-limited** — Wait out the 30-second cooldown on the OTP screen and tap **Resend code**, or check **Authentication > Rate Limits** and **Phone > SMS OTP Expiry** in Supabase Dashboard.
 
-The JSON keys prefixed with `_comment_` explain the settings. Flutter app code reads the four settings listed in `dart_defines.json`.
+The JSON keys prefixed with `_comment_` explain the settings. Flutter app code reads the five build-time defines listed in `dart_defines.json`.

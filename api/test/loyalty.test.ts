@@ -11,11 +11,15 @@ const db = new PGlite();
 const staff = randomUUID();
 const google = randomUUID();
 const strangers = randomUUID();
+const phoneStrangers = randomUUID();
 const secondaryGoogle = randomUUID();
 const auth = {
-  owner: { id: staff },
+  owner: { id: staff, email: 'parthvastra@gmail.com', app_metadata: { provider: 'email' }, identities: [{ provider: 'email' }] },
+  googleOwner: { id: staff, email: 'parthvastra@gmail.com', user_metadata: { name: 'Parth Owner' }, app_metadata: { provider: 'google' }, identities: [{ provider: 'google' }] },
+  phoneOwner: { id: staff, phone: '+919876543210', app_metadata: { provider: 'phone' }, identities: [{ provider: 'phone' }] },
   google: { id: google, email: 'customer@example.com', user_metadata: { name: 'Anita' }, identities: [{ provider: 'google' }] },
-  outsider: { id: strangers },
+  outsider: { id: strangers, email: 'stranger@example.com', app_metadata: { provider: 'email' }, identities: [{ provider: 'email' }] },
+  phoneOutsider: { id: phoneStrangers, phone: '+919999999999', app_metadata: { provider: 'phone' }, identities: [{ provider: 'phone' }] },
 } as unknown as Record<string, User>;
 
 async function row<T>(sql: string, values: unknown[]) {
@@ -58,7 +62,7 @@ const backend: Backend = {
 };
 
 const api = request(createApp(backend, {
-  webOrigin: 'https://loyalty.example.com', ownerStoreSlug: 'parth-fashion',
+  webOrigin: 'https://loyalty.example.com', ownerStoreSlug: 'parth-fashion', ownerUserId: staff,
 }));
 let cardId: string;
 let otherCardId: string;
@@ -71,7 +75,7 @@ beforeAll(async () => {
   await db.exec('create role anon; create role authenticated; create role service_role bypassrls;' +
     'create schema auth; create table auth.users (id uuid primary key);');
   await db.exec(await readFile(new URL('../../supabase/migrations/20261206000100_loyalty.sql', import.meta.url), 'utf8'));
-  for (const id of [staff, google, strangers, secondaryGoogle]) {
+  for (const id of [staff, google, strangers, phoneStrangers, secondaryGoogle]) {
     await db.query('insert into auth.users values ($1)', [id]);
   }
   await db.exec("insert into stores (slug, name, stamps_required) values ('parth-fashion', 'Parth Fashion', 2), ('elsewhere', 'Other store', 5)");
@@ -103,10 +107,72 @@ describe('HTTP and SQL loyalty contract', () => {
     expect(me.body).toEqual(first.body);
   });
 
-  it('rejects non-staff and cross-store card IDs', async () => {
-    await api.post('/owner/lookup').auth('outsider', { type: 'bearer' }).send({ code: '123456' }).expect(403);
-    await api.post('/owner/stamp').auth('outsider', { type: 'bearer' })
-      .set('Idempotency-Key', randomUUID()).send({ card_id: cardId }).expect(403);
+  it('authorizes both password and Google sessions for the owner UID, denies non-owners, and blocks customer passes for the owner', async () => {
+    const joined = await join().expect(200);
+    for (const ownerSession of ['owner', 'googleOwner', 'phoneOwner']) {
+      const me = await api.get('/owner/me').auth(ownerSession, { type: 'bearer' }).expect(200);
+      expect(me.body).toEqual({ ok: true, user_id: staff, store_slug: 'parth-fashion' });
+      const lookup = await api.post('/owner/lookup')
+        .auth(ownerSession, { type: 'bearer' })
+        .send({ code: joined.body.code })
+        .expect(200);
+      expect(lookup.body.card_id).toBe(cardId);
+    }
+
+    for (const nonStaff of ['outsider', 'phoneOutsider', 'google']) {
+      const meDenied = await api.get('/owner/me').auth(nonStaff, { type: 'bearer' }).expect(403);
+      expect(meDenied.body).toEqual({
+        error: 'not_staff',
+        message: 'This app is for the store owner only.',
+      });
+      const lookupDenied = await api.post('/owner/lookup')
+        .auth(nonStaff, { type: 'bearer' })
+        .send({ code: joined.body.code })
+        .expect(403);
+      expect(lookupDenied.body).toEqual({
+        error: 'not_staff',
+        message: 'This app is for the store owner only.',
+      });
+      const stampDenied = await api.post('/owner/stamp')
+        .auth(nonStaff, { type: 'bearer' })
+        .set('Idempotency-Key', randomUUID())
+        .send({ card_id: cardId })
+        .expect(403);
+      expect(stampDenied.body.error).toBe('not_staff');
+    }
+
+    // Even if another user were somehow added to store_staff, ownerUserId still blocks them on all owner routes.
+    const lockedOnlyApi = request(createApp({
+      ...backend,
+      isStaff: async () => true,
+    }, { webOrigin: 'https://loyalty.example.com', ownerStoreSlug: 'parth-fashion', ownerUserId: staff }));
+    await lockedOnlyApi.get('/owner/me').auth('outsider', { type: 'bearer' }).expect(403);
+    await lockedOnlyApi.post('/owner/lookup').auth('outsider', { type: 'bearer' })
+      .send({ code: joined.body.code }).expect(403);
+
+    // Owner account signing in on customer website must not create a customer pass.
+    const ownerJoinCustomer = await api.post('/customer/join')
+      .auth('googleOwner', { type: 'bearer' })
+      .send({ store_slug: 'parth-fashion' })
+      .expect(403);
+    expect(ownerJoinCustomer.body).toEqual({
+      error: 'owner_use_app',
+      message: 'Use the owner app',
+    });
+    const ownerMeCustomer = await api.get('/customer/me?store_slug=parth-fashion')
+      .auth('googleOwner', { type: 'bearer' })
+      .expect(403);
+    expect(ownerMeCustomer.body).toEqual({
+      error: 'owner_use_app',
+      message: 'Use the owner app',
+    });
+    const ownerCustomerRow = await row('select id from customers where user_id = $1', [staff]);
+    expect(ownerCustomerRow).toBeNull();
+
+    await api.post('/customer/join').auth('phoneOwner', { type: 'bearer' })
+      .send({ store_slug: 'parth-fashion' }).expect(403);
+    await api.get('/customer/me?store_slug=parth-fashion').auth('phoneOwner', { type: 'bearer' })
+      .expect(403);
     await action('stamp', randomUUID(), otherCardId).expect(404);
   });
 

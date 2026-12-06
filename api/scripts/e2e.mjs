@@ -71,6 +71,7 @@ async function run(credentials) {
   try {
     const api = await env('api/.env');
     const web = await env('web/.env.local');
+    const seed = await env('supabase/.env');
     const slug = process.env.OWNER_STORE_SLUG?.trim() || api.OWNER_STORE_SLUG;
     const remoteApi = process.env.API_URL?.trim().replace(/\/$/, '');
     const remoteWeb = process.env.WEB_URL?.trim().replace(/\/$/, '');
@@ -80,7 +81,11 @@ async function run(credentials) {
     const apiCall = requester(base);
 
     stage = 'start API and web';
-    if (!remoteApi) apiServer = await start('api/dist/index.js', [], 'api/', api);
+    const localApiEnv = { ...api };
+    if (!(credentials?.password || seed.OWNER_PASSWORD)) {
+      delete localApiEnv.OWNER_USER_ID;
+    }
+    if (!remoteApi) apiServer = await start('api/dist/index.js', [], 'api/', localApiEnv);
     if (!remoteWeb) webServer = await start('node_modules/next/dist/bin/next', ['start', '-p', '3000'], 'web/', web);
     await Promise.all([
       apiServer ? ready(base + '/health', apiServer, 200) : fetch(base + '/health', { signal: AbortSignal.timeout(15000) }).then(r => check(r.status === 200)),
@@ -98,7 +103,6 @@ async function run(credentials) {
     if (known !== 200 || unknown !== 404) process.exitCode = 1;
 
     stage = 'owner password sign-in';
-    const seed = await env('supabase/.env');
     admin = authClient(api.SUPABASE_URL, api.SUPABASE_SERVICE_ROLE_KEY);
     let ownerLogin = credentials ?? { email: seed.OWNER_EMAIL, password: seed.OWNER_PASSWORD };
     if (!ownerLogin.password && storeReady) {
@@ -223,7 +227,10 @@ async function run(credentials) {
     for (const [action, body] of [
       ['lookup', { code: fixture.code }], ['stamp', { card_id: cardId }],
       ['undo', { card_id: cardId }], ['redeem', { card_id: cardId }],
-    ]) check((await apiCall('/owner/' + action, { token, body, key: randomUUID() })).status === 403);
+    ]) {
+      const denied = await apiCall('/owner/' + action, { token, body, key: randomUUID() });
+      check(denied.status === 403 && denied.body.error === 'not_staff');
+    }
     console.log('PASS customer JWT denied on all four owner routes');
 
     stage = 'stamp, redeem, undo, and idempotency';

@@ -52,6 +52,7 @@ export class ApiError extends Error {
 const storeMissing = () => new ApiError(404, 'store_not_found', 'Store not found');
 const cardMissing = () => new ApiError(404, 'card_not_found', 'Code not found');
 const badAuth = () => new ApiError(401, 'unauthorized', 'Sign in to continue');
+const notOwnerMessage = 'This app is for the store owner only.';
 const limited = { error: 'rate_limited', message: 'Too many requests. Try again in a minute.' };
 
 function input<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -71,6 +72,7 @@ export function createApp(
   backend: Backend, config: {
     webOrigin: string | string[];
     ownerStoreSlug: string;
+    ownerUserId?: string;
     trustProxyHops?: number;
     requestTimeoutMs?: number;
   },
@@ -156,11 +158,24 @@ export function createApp(
   const requireStaff: RequestHandler = async (_req, res, next) => {
     const user: User = res.locals.user;
     const store = await backend.getStore(config.ownerStoreSlug);
-    if (!store || !await backend.isStaff(store.id, user.id)) {
-      throw new ApiError(403, 'not_staff', 'You are not registered as an owner for this store');
+    if (
+      !store ||
+      (config.ownerUserId && user.id !== config.ownerUserId) ||
+      !await backend.isStaff(store.id, user.id)
+    ) {
+      throw new ApiError(403, 'not_staff', notOwnerMessage);
     }
     res.locals.store = store;
     next();
+  };
+
+  const forbidOwnerCustomerPass = async (storeId: string, userId: string) => {
+    if (
+      (config.ownerUserId && userId === config.ownerUserId) ||
+      await backend.isStaff(storeId, userId)
+    ) {
+      throw new ApiError(403, 'owner_use_app', 'Use the owner app');
+    }
   };
 
   // In-memory rate limits assume a single API instance; horizontal scaling requires a shared store or gateway limit.
@@ -183,6 +198,7 @@ export function createApp(
     const store = await backend.getStore(store_slug);
     if (!store) throw storeMissing();
     const user: User = res.locals.user;
+    await forbidOwnerCustomerPass(store.id, user.id);
     const fullName = user.user_metadata.full_name ?? user.user_metadata.name;
     const email = user.email!;
     const name = typeof fullName === 'string' && fullName.trim() ? fullName.trim().slice(0, 200) : 'Customer';
@@ -194,9 +210,14 @@ export function createApp(
     const { store_slug } = input(storeInput, req.query);
     const store = await backend.getStore(store_slug);
     if (!store) throw storeMissing();
+    await forbidOwnerCustomerPass(store.id, res.locals.user.id);
     const customer = await backend.customer(store.id, res.locals.user.id);
     if (!customer) throw new ApiError(404, 'not_joined', 'Loyalty card not found');
     res.json({ ...customerInfo.parse(customer), store: storeInfo.parse(store) });
+  });
+
+  app.get('/owner/me', authenticate, requireStaff, (_req, res) => {
+    res.json({ ok: true, user_id: res.locals.user.id, store_slug: config.ownerStoreSlug });
   });
 
   app.post('/owner/lookup', lookupIp, authenticate, lookupUser, requireStaff, async (req, res) => {

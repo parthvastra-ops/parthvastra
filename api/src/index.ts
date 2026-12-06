@@ -48,6 +48,10 @@ const result = z.object({
   }),
   WEB_ORIGIN: webOrigins,
   OWNER_STORE_SLUG: configured.pipe(slug),
+  OWNER_USER_ID: z.preprocess(
+    value => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.uuid().optional(),
+  ),
   PORT: integer.pipe(z.number().int().min(1).max(65535)),
   TRUST_PROXY_HOPS: z.string().optional().default('1').pipe(integer).pipe(z.number().int().nonnegative()),
 }).safeParse(process.env);
@@ -63,6 +67,7 @@ const env = result.data;
 const server = createApp(supabaseBackend(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY), {
   webOrigin: env.WEB_ORIGIN,
   ownerStoreSlug: env.OWNER_STORE_SLUG,
+  ownerUserId: env.OWNER_USER_ID,
   trustProxyHops: env.TRUST_PROXY_HOPS,
 }).listen(env.PORT, '0.0.0.0', () => console.log('Loyalty API listening on port', env.PORT));
 

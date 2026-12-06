@@ -17,9 +17,10 @@ This guide covers deploying the Parth Fashion loyalty monorepo across **Supabase
 2. **Configure Auth URLs**
    - Go to **Supabase Dashboard > Authentication > URL Configuration**.
    - Set **Site URL** to your primary production web domain, e.g. `https://loyalty.parthfashion.com` (or your Vercel URL).
-   - Under **Redirect URLs**, add every web origin in `https://domain/**` (or `https://domain/auth/callback**`) format:
+   - Under **Redirect URLs**, add every web origin in `https://domain/**` (or `https://domain/auth/callback**`) format AND the owner Android app deep link:
      - `https://YOUR-VERCEL-PROJECT.vercel.app/**`
      - `https://YOUR-CUSTOM-DOMAIN/**`
+     - `com.parthfashion.owner://login-callback`
      - `http://localhost:3000/auth/callback**` (optional, for local dev)
 
 3. **Publish Google OAuth consent & configure provider**
@@ -28,9 +29,26 @@ This guide covers deploying the Parth Fashion loyalty monorepo across **Supabase
      `https://<YOUR-PROJECT-REF>.supabase.co/auth/v1/callback`
    - In **Supabase Dashboard > Authentication > Sign In / Providers > Google**, enable Google and paste the Google Client ID and Client Secret.
 
-4. **Enable Owner Auth provider & provision `store_staff`**
-   - For email/password owner sign-in, ensure **Email** provider is enabled and the owner account is created and confirmed in **Authentication > Users** (and listed in `public.store_staff` for the store ID).
-   - For SMS OTP owner sign-in, configure an SMS provider under **Authentication > Sign In / Providers > Phone** and register the owner phone via `node --env-file=api/.env api/scripts/register-phone.mjs +91XXXXXXXXXX`.
+4. **Enable Owner Auth providers & provision `store_staff`**
+   - **Email/password sign-in:** Ensure **Supabase Dashboard > Authentication > Sign In / Providers > Email** is enabled and the owner account is created and confirmed in **Authentication > Users** (with a matching row in `public.store_staff` for the store ID).
+   - **Mobile OTP sign-in (optional, controlled by `OWNER_PHONE_LOGIN`):**
+     1. Go to **Supabase Dashboard > Authentication > Sign In / Providers > Phone** and enable **Phone**.
+     2. Choose a supported SMS provider (for example **Twilio**, **MessageBird**, **Vonage**, or **Textlocal**), enter its provider credentials (SID / Auth Token / Sender ID / API key), and save.
+     3. **India DLT & SMS pricing note:** Delivering transactional OTP SMS to `+91` Indian mobile numbers requires DLT registration (Principal Entity ID, Header/Sender ID, and approved OTP Template ID) and incurs per-SMS charges. Requirements and per-SMS pricing vary by provider—check your chosen provider's current India DLT rules and pricing before enabling live SMS.
+     4. In the same **Phone** settings panel, keep **OTP Length** at `6` digits and set **SMS OTP Expiry** (for example `60`–`300` seconds; match your DLT template wording).
+     5. *(Optional QA without SMS cost)* Under **Phone > Test Phone Numbers and OTPs**, register test phone numbers and fixed 6-digit OTP codes for staging/dev verification.
+     6. Review **Supabase Dashboard > Authentication > Rate Limits** (SMS send frequency and OTP verification limits).
+     7. *(Optional abuse protection)* Enable **Supabase Dashboard > Authentication > Attack Protection (Bot and Abuse Protection / CAPTCHA)** if you expose public sign-in endpoints and want extra protection against SMS pumping, keeping in mind that the Flutter owner app only initiates OTPs for existing users (`shouldCreateUser: false`).
+     8. Link the staff mobile number to the **existing** owner account (or create a dedicated confirmed phone staff user) via:
+        ```sh
+        node --env-file=api/.env api/scripts/register-phone.mjs +919876543210 owner@example.com
+        ```
+        Omit the email argument to create a new confirmed phone user instead and add them to `public.store_staff` for `OWNER_STORE_SLUG`.
+     9. **Troubleshooting SMS OTP:**
+        - `"SMS sign-in is not available right now, use email instead"` -> **Phone** provider or SMS credentials are not configured in Supabase Auth; set `OWNER_PHONE_LOGIN` to `"false"` or finish provider setup.
+        - `"This mobile number is not registered as store staff."` -> The `+91` number is not linked to any Supabase Auth user (`shouldCreateUser: false` blocks self-signup); run `register-phone.mjs` or add it via **Settings > Add mobile number** after email login.
+        - SMS not delivered in India -> Check your SMS provider logs for DLT template/sender ID mismatch or international routing blocks.
+        - `"You are not registered as an owner for this store"` (HTTP `403`) -> Auth user exists, but `user_id` is missing from `public.store_staff` for `OWNER_STORE_SLUG`.
 
 ---
 
@@ -54,6 +72,7 @@ Configure these environment variables in **Render Dashboard > Service > Environm
 | `PORT` | `10000` (Render default; Railway injects `PORT` automatically) | No |
 | `TRUST_PROXY_HOPS` | `1` (Render and Railway sit behind 1 reverse proxy hop) | No |
 | `OWNER_STORE_SLUG` | `parth-fashion` (or your store slug) | No |
+| `OWNER_USER_ID` | Optional Supabase `auth.users` UUID lock for the single store owner | No |
 | `WEB_ORIGIN` | Comma-separated exact web origins, e.g. `https://YOUR-VERCEL.vercel.app,https://YOUR-CUSTOM-DOMAIN` | No |
 | `SUPABASE_URL` | `https://<project-ref>.supabase.co` | No |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase `service_role` or `sb_secret_...` key | **Yes (`sync: false`)** |
@@ -110,7 +129,7 @@ where slug = 'parth-fashion';
    - Copy `owner_app/android/key.properties.example` to `owner_app/android/key.properties` and fill in `storePassword`, `keyPassword`, `keyAlias=parth-owner`, and `storeFile=../release-keystore.jks`.
    - Back up `release-keystore.jks` and `key.properties` securely offline (losing the keystore prevents signing future updates with the same package signature).
 3. **Configure production Dart defines** (gitignored):
-   - Copy `owner_app/dart_defines.production.example.json` to `owner_app/dart_defines.production.json` and fill in `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `API_URL` (`https://...` only — release builds refuse to start with `http://`, `localhost`, or LAN IPs), and `OWNER_EMAIL_LOGIN`.
+   - Copy `owner_app/dart_defines.production.example.json` to `owner_app/dart_defines.production.json` and fill in `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `API_URL` (`https://...` only — release builds refuse to start with `http://`, `localhost`, or LAN IPs), `OWNER_EMAIL_LOGIN`, and `OWNER_PHONE_LOGIN` (`"false"` by default until SMS is configured, or `"true"` to enable the Email/Mobile toggle and **Settings > Mobile number**).
 4. **Windows Kotlin settings**: `owner_app/android/gradle.properties` already sets `kotlin.incremental=false` and `kotlin.compiler.execution.strategy=in-process`.
 5. **Build the signed release APK**:
    ```powershell
