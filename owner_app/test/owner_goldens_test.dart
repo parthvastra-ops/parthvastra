@@ -107,6 +107,12 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(_goldenApp(child));
+    if (ownerBrandLogoAsset.isNotEmpty) {
+      await tester.runAsync(() async {
+        final ctx = tester.element(find.byType(MaterialApp));
+        await precacheImage(const AssetImage(ownerBrandLogoAsset), ctx);
+      });
+    }
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),

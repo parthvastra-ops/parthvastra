@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 const String ownerBrandName = 'Parth Vastra';
-// Swap this constant to an asset path (for example 'assets/logo.png') when the real logo is added.
-const String? ownerBrandLogoAsset = null;
+const String ownerBrandLogoAsset = 'assets/pv_icon.png';
 
 abstract final class OwnerColors {
   static const bg = Color(0xFFF7F5F1);
@@ -10,7 +9,7 @@ abstract final class OwnerColors {
   static const ink = Color(0xFF201B21);
   static const muted = Color(0xFF625B64);
   static const border = Color(0xFFDED8DE);
-  static const primary = Color(0xFF702238);
+  static const primary = Color(0xFF542842);
   static const onPrimary = Color(0xFFFFFFFF);
   static const success = Color(0xFF236647);
   static const error = Color(0xFFA32935);
@@ -46,11 +45,24 @@ class ParthVastraBrand extends StatelessWidget {
       color: OwnerColors.primary,
     );
 
-    if (ownerBrandLogoAsset != null) {
+    if (ownerBrandLogoAsset.isNotEmpty) {
+      final badgeSize = fontSize + 8;
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Image.asset(ownerBrandLogoAsset!, height: fontSize + 6),
+          Semantics(
+            label: '$ownerBrandName logo',
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(badgeSize * 0.22),
+              child: Image.asset(
+                ownerBrandLogoAsset,
+                width: badgeSize,
+                height: badgeSize,
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
           const SizedBox(width: OwnerSpace.s8),
           Flexible(child: Text(ownerBrandName, style: style)),
         ],

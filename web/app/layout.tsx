@@ -5,7 +5,7 @@ import './globals.css';
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#702238',
+  themeColor: '#542842',
 };
 
 export const metadata: Metadata = {
