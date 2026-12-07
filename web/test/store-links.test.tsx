@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import LoyaltyCard, { StorePassHeader, StoreReviewLink } from '../app/s/[slug]/loyalty-card.tsx';
+import LoyaltyCard, { StorePassHeader, StoreReviewLink } from '../components/loyalty-card.tsx';
 import type { StoreBrand } from '../lib/config.ts';
 import { buildDirectionsUrl, buildGoogleReviewUrl } from '../lib/store-links.ts';
 

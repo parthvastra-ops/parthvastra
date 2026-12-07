@@ -59,7 +59,7 @@ npm run dev -w api
 npm run dev -w web
 ```
 
-Open `http://localhost:3000/s/parth-fashion`, substituting your seeded slug. The local API file sets `PORT=4000`.
+Open `http://localhost:3000/`. The site serves one store (`NEXT_PUBLIC_STORE_SLUG`, defaulting to `parth-fashion`), and `/s/parth-fashion` temporarily redirects (`307`) to `/`. The local API file sets `PORT=4000`.
 
 Install Flutter 3.47 or newer with Dart 3.13 or newer and set up your platform SDK. In `owner_app/dart_defines.json`, set `API_URL` to `http://10.0.2.2:4000` for an Android emulator, `http://localhost:4000` for an iOS simulator, or the PC's LAN IP on the same Wi-Fi for a physical phone running a debug build. Use the same Supabase URL and public key as the customer web.
 
@@ -76,9 +76,9 @@ If an Android build on Windows fails while closing Kotlin incremental caches, ad
 See [DEPLOY.md](DEPLOY.md) for the complete ordered checklist. Summary:
 
 - **API (Render / Railway):** Use [render.yaml](render.yaml) (`rootDir: api`, `region: singapore`, `healthCheckPath: /health`, `TRUST_PROXY_HOPS=1`). Set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `OWNER_STORE_SLUG`, `PORT`, and `WEB_ORIGIN` (comma-separated exact origins). The API uses the Supabase REST/Admin SDK over HTTPS; `DATABASE_URL` (Session pooler) is only needed for migrations/seeding. Built-in rate limits use process memory for a single instance; multiple instances require a shared store or gateway limit.
-- **Web (Vercel):** Set **Root Directory** to `web`, **Install Command** to `cd .. && npm ci`, **Build Command** to `npm run build`, and configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_API_URL` (`https://`, non-localhost).
+- **Web (Vercel):** Set **Root Directory** to `web`, **Install Command** to `cd .. && npm ci`, **Build Command** to `npm run build`, and configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_API_URL` (`https://`, non-localhost). This deployment serves one store at `/` (default slug `parth-fashion`; optional `NEXT_PUBLIC_STORE_SLUG`). `/s/parth-fashion` temporarily redirects (`307`) to `/`.
 - **Owner APK (Android):** Copy `owner_app/android/key.properties.example` to `owner_app/android/key.properties` and `owner_app/dart_defines.production.example.json` to `owner_app/dart_defines.production.json`, then run `flutter build apk --release --dart-define-from-file=dart_defines.production.json` from `owner_app`.
-- **QR:** Encode `https://YOUR_WEB_DOMAIN/s/parth-fashion` (`npx --yes --package=qrcode@1.5.4 qrcode -o store-qr.png -w 1024 https://YOUR_WEB_DOMAIN/s/parth-fashion`).
+- **QR:** Encode `https://YOUR_WEB_DOMAIN/` (`npx --yes --package=qrcode@1.5.4 qrcode -o store-qr.png -w 1024 https://YOUR_WEB_DOMAIN/`).
 
 ## 5. Verify
 

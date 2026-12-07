@@ -56,7 +56,7 @@ npm run dev -w api
 npm run dev -w web
 ```
 
-Open `http://localhost:3000/s/parth-fashion`. In a third terminal, start Flutter.
+Open `http://localhost:3000/` (serves the single store `parth-fashion`; `/s/parth-fashion` redirects `307` to `/`). In a third terminal, start Flutter.
 
 ```powershell
 cd owner_app

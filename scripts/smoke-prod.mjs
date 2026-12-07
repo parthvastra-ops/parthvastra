@@ -98,26 +98,42 @@ try {
     record(`Unauthenticated ${method} ${path.split('?')[0]}`, res.status === 401, `HTTP ${res.status}`);
   }
 
-  const storeRes = await fetch(webUrl + '/s/' + encodeURIComponent(slug), { signal: AbortSignal.timeout(15000) });
-  const storeHtml = await storeRes.text();
-  record(`Web GET /s/${slug}`, storeRes.status === 200, `HTTP ${storeRes.status}`);
+  const rootRes = await fetch(webUrl + '/', { signal: AbortSignal.timeout(15000) });
+  const rootHtml = await rootRes.text();
+  record('Web GET /', rootRes.status === 200, `HTTP ${rootRes.status}`);
+  record(
+    'Web GET / renders pass without placeholder text',
+    !rootHtml.includes('Scan the QR at your store to open your card'),
+  );
 
-  const unknownRes = await fetch(webUrl + '/s/smoke-unknown-' + randomUUID(), { signal: AbortSignal.timeout(15000) });
-  record('Web GET unknown store returns 404', unknownRes.status === 404, `HTTP ${unknownRes.status}`);
+  const legacyRes = await fetch(webUrl + '/s/' + encodeURIComponent(slug), {
+    redirect: 'manual',
+    signal: AbortSignal.timeout(15000),
+  });
+  const legacyLocation = legacyRes.headers.get('location') ?? '';
+  const legacyTargetPath = legacyLocation ? new URL(legacyLocation, webUrl).pathname : '';
+  record(
+    `Web GET /s/${slug} redirects (3xx) to /`,
+    legacyRes.status >= 300 && legacyRes.status < 400 && legacyTargetPath === '/',
+    `HTTP ${legacyRes.status}, location=${legacyLocation || 'none'}`,
+  );
 
-  const hsts = storeRes.headers.get('strict-transport-security');
-  const nosniff = storeRes.headers.get('x-content-type-options');
-  const referrer = storeRes.headers.get('referrer-policy');
-  const xfo = storeRes.headers.get('x-frame-options');
-  const csp = storeRes.headers.get('content-security-policy');
-  const robots = storeRes.headers.get('x-robots-tag');
+  const unknownRes = await fetch(webUrl + '/s/not-a-store', { signal: AbortSignal.timeout(15000) });
+  record('Web GET /s/not-a-store returns 404', unknownRes.status === 404, `HTTP ${unknownRes.status}`);
+
+  const hsts = rootRes.headers.get('strict-transport-security');
+  const nosniff = rootRes.headers.get('x-content-type-options');
+  const referrer = rootRes.headers.get('referrer-policy');
+  const xfo = rootRes.headers.get('x-frame-options');
+  const csp = rootRes.headers.get('content-security-policy');
+  const robots = rootRes.headers.get('x-robots-tag');
   record(
     'Web security headers present',
     Boolean(hsts && nosniff === 'nosniff' && referrer && (xfo || csp?.includes('frame-ancestors')) && csp),
     `hsts=${Boolean(hsts)}, nosniff=${nosniff ?? 'none'}, referrer=${referrer ?? 'none'}, csp=${Boolean(csp)}`,
   );
-  record('Web /s/* X-Robots-Tag noindex', Boolean(robots?.toLowerCase().includes('noindex')), robots ?? 'none');
-  record('Web /s/* contains no service_role secret', !containsServiceRoleSecret(storeHtml));
+  record('Web / X-Robots-Tag noindex', Boolean(robots?.toLowerCase().includes('noindex')), robots ?? 'none');
+  record('Web / contains no service_role secret', !containsServiceRoleSecret(rootHtml));
 } catch (error) {
   console.error('FAIL smoke script error:', error instanceof Error ? error.message : String(error));
   failed = true;

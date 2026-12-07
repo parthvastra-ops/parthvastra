@@ -97,11 +97,17 @@ async function run(credentials) {
     console.log(storeReady ? 'PASS API store endpoint healthy' : 'FAIL API store endpoint unavailable');
 
     stage = 'web store routes';
-    const known = (await fetch(site + '/s/' + slug)).status;
+    const rootRes = await fetch(site + '/');
+    const rootHtml = await rootRes.text();
+    const rootOk = rootRes.status === 200 && !rootHtml.includes('Scan the QR at your store to open your card');
+    const legacy = await fetch(site + '/s/' + slug, { redirect: 'manual' });
+    const legacyLocation = legacy.headers.get('location') ?? '';
+    const legacyOk = legacy.status === 307 && new URL(legacyLocation, site).pathname === '/';
     const unknown = (await fetch(site + '/s/e2e-unknown-' + randomUUID())).status;
-    console.log((known === 200 ? 'PASS' : 'FAIL') + ' web known store (HTTP ' + known + ')');
+    console.log((rootOk ? 'PASS' : 'FAIL') + ' web root customer pass (HTTP ' + rootRes.status + ')');
+    console.log((legacyOk ? 'PASS' : 'FAIL') + ' web legacy /s/' + slug + ' temporary redirect (HTTP ' + legacy.status + ')');
     console.log((unknown === 404 ? 'PASS' : 'FAIL') + ' web unknown store (HTTP ' + unknown + ')');
-    if (known !== 200 || unknown !== 404) process.exitCode = 1;
+    if (!rootOk || !legacyOk || unknown !== 404) process.exitCode = 1;
 
     stage = 'owner password sign-in';
     admin = authClient(api.SUPABASE_URL, api.SUPABASE_SERVICE_ROLE_KEY);

@@ -144,10 +144,10 @@ where slug = 'parth-fashion';
 
 ## 6. Print the Store QR Code
 
-Generate a high-resolution QR pointing to `https://<your-web-domain>/s/<slug>`:
+Generate a high-resolution QR pointing to your root web domain `https://<your-web-domain>/` (this deployment serves one store at `/`, and `/s/<slug>` temporarily redirects `307` to `/`):
 
 ```sh
-npx --yes --package=qrcode@1.5.4 qrcode -o store-qr.png -w 1024 https://<your-web-domain>/s/parth-fashion
+npx --yes --package=qrcode@1.5.4 qrcode -o store-qr.png -w 1024 https://<your-web-domain>/
 ```
 
 Scan the printed QR with both an Android and iOS camera before placing it at the billing counter.
@@ -173,7 +173,7 @@ API_URL=https://<your-api-domain> WEB_URL=https://<your-web-domain> node api/scr
 ## 8. Post-Deploy Manual Checklist
 
 - [ ] **Real Google sign-in on a phone:** Scan the store QR with Chrome/Safari on a phone, tap **Continue with Google**, and confirm the 6-digit billing code appears and persists after reloading the page.
-- [ ] **In-app browser hint:** Open `https://<web-domain>/s/<slug>` inside WhatsApp or Instagram and confirm the **"Open in Chrome or Safari"** banner and copy-link button appear.
+- [ ] **In-app browser hint:** Open `https://<web-domain>/` inside WhatsApp or Instagram and confirm the **"Open in Chrome or Safari"** banner and copy-link button appear.
 - [ ] **Live stamp progress within 5 seconds:** Keep the customer page open on phone A; on the owner APK (phone B), look up the 6-digit code and tap **Add stamp**. Confirm phone A updates to `1 of 5 stamps` within 5 seconds without a manual refresh.
 - [ ] **Full gift redeem cycle:** Fill the card to `5 of 5`, verify **"Gift ready! Show your code at billing"** appears on the customer page, tap **Mark redeemed** in the owner app, and confirm the customer card resets to `0 of 5` in the new cycle.
 
