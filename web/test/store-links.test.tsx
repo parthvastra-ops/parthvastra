@@ -144,7 +144,7 @@ test('LoyaltyCard components render visible Directions and Review states safely'
   );
   assert.match(fullHtml, /href="https:\/\/www\.google\.com\/maps\/dir\/\?api=1&amp;destination=18\.5204%2C73\.8567&amp;destination_place_id=ChIJTestPlace123"/);
   assert.match(fullHtml, />Directions</);
-  assert.match(fullHtml, /aria-label="Directions to Parth Fashion Couture/);
+  assert.match(fullHtml, /aria-label="Directions to Parth Vastra"/);
   assert.match(fullHtml, /min-h-12 min-w-12/);
   assert.match(fullHtml, /href="https:\/\/g\.page\/r\/parth\/review"/);
   assert.match(fullHtml, /Review us on Google/);

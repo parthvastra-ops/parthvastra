@@ -11,6 +11,18 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import 'auth_helpers.dart';
+import 'owner_theme.dart';
+
+export 'owner_theme.dart'
+    show
+        GoogleGMark,
+        OwnerColors,
+        OwnerRadius,
+        OwnerSpace,
+        ParthVastraBrand,
+        buildOwnerTheme,
+        ownerBrandLogoAsset,
+        ownerBrandName;
 
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const _anonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -261,103 +273,12 @@ final apiProvider = Provider<Dio>((ref) {
   return dio;
 });
 
-const _bgIvory = Color(0xFFF7F5F1);
-const _plum = Color(0xFF542842);
-const _ink = Color(0xFF201B21);
-const _mutedInk = Color(0xFF665E66);
-const _borderThin = Color(0xFFDED8DE);
-
-ThemeData buildOwnerTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: _plum,
-    primary: _plum,
-    onPrimary: Colors.white,
-    surface: _bgIvory,
-    onSurface: _ink,
-    outline: _borderThin,
-    outlineVariant: _borderThin,
-  );
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: scheme,
-    scaffoldBackgroundColor: _bgIvory,
-    appBarTheme: const AppBarTheme(
-      backgroundColor: _bgIvory,
-      foregroundColor: _ink,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
-      titleSpacing: 24,
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: _plum,
-        foregroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(52),
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-      ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: _plum,
-        minimumSize: const Size.fromHeight(48),
-        side: const BorderSide(color: _borderThin),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-      ),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        foregroundColor: _plum,
-        minimumSize: const Size(48, 48),
-      ),
-    ),
-    iconButtonTheme: IconButtonThemeData(
-      style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: Colors.white,
-      labelStyle: const TextStyle(color: _mutedInk),
-      hintStyle: const TextStyle(color: Color(0xFFA79FA7)),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: _borderThin),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: _borderThin),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: _plum, width: 1.75),
-      ),
-      disabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: _borderThin),
-      ),
-    ),
-    dialogTheme: DialogThemeData(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: _borderThin),
-      ),
-    ),
-  );
-}
-
 class OwnerApp extends ConsumerWidget {
   const OwnerApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
-    title: 'Parth Fashion',
+    title: ownerBrandName,
     scaffoldMessengerKey: _messenger,
     routerConfig: ref.watch(_routerProvider),
     theme: buildOwnerTheme(),
@@ -368,49 +289,57 @@ class CashierPage extends StatelessWidget {
   const CashierPage({
     super.key,
     this.title,
+    this.titleWidget,
     required this.children,
     this.actions,
-    this.padding = const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: OwnerSpace.s24,
+      vertical: OwnerSpace.s16,
+    ),
   });
   final String? title;
+  final Widget? titleWidget;
   final List<Widget> children;
   final List<Widget>? actions;
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: title == null && (actions == null || actions!.isEmpty)
-        ? null
-        : AppBar(
-            title: title == null
-                ? null
-                : Text(
-                    title!,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: _ink,
-                    ),
-                  ),
-            actions: actions,
-          ),
-    body: SafeArea(
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: padding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: children,
+  Widget build(BuildContext context) {
+    final headerTitle =
+        titleWidget ??
+        (title == null
+            ? null
+            : Text(
+                title!,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: OwnerColors.ink,
+                ),
+              ));
+
+    return Scaffold(
+      appBar: headerTitle == null && (actions == null || actions!.isEmpty)
+          ? null
+          : AppBar(title: headerTitle, actions: actions),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: padding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class InlineError extends StatelessWidget {
@@ -421,30 +350,36 @@ class InlineError extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = message;
     if (text == null) return const SizedBox.shrink();
-    final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.only(top: OwnerSpace.s16),
       child: Semantics(
         liveRegion: true,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(
+            horizontal: OwnerSpace.s12,
+            vertical: OwnerSpace.s12,
+          ),
           decoration: BoxDecoration(
-            color: colors.errorContainer.withValues(alpha: 0.6),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: colors.error.withValues(alpha: 0.35)),
+            color: OwnerColors.surface,
+            borderRadius: BorderRadius.circular(OwnerRadius.control),
+            border: Border.all(color: OwnerColors.error.withValues(alpha: 0.45)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.error_outline, size: 18, color: colors.error),
-              const SizedBox(width: 8),
+              const Icon(
+                Icons.error_outline,
+                size: 18,
+                color: OwnerColors.error,
+              ),
+              const SizedBox(width: OwnerSpace.s8),
               Expanded(
                 child: Text(
                   text,
-                  style: TextStyle(
-                    color: colors.onErrorContainer,
+                  style: const TextStyle(
+                    color: OwnerColors.error,
                     fontSize: 13.5,
-                    height: 1.35,
+                    height: 1.4,
                   ),
                 ),
               ),
@@ -508,25 +443,25 @@ class _OtpCodeFieldState extends State<OtpCodeField> {
                   final borderColor = widget.hasError
                       ? colors.error
                       : isActive
-                      ? _plum
+                      ? OwnerColors.primary
                       : hasChar
-                      ? _plum.withValues(alpha: 0.55)
-                      : _borderThin;
+                      ? OwnerColors.primary.withValues(alpha: 0.55)
+                      : OwnerColors.border;
                   final fillColor = !widget.enabled
-                      ? const Color(0xFFECE8E4)
-                      : Colors.white;
+                      ? OwnerColors.bg
+                      : OwnerColors.surface;
 
                   return Expanded(
                     child: Container(
-                      height: 52,
+                      constraints: const BoxConstraints(minHeight: 52),
                       margin: EdgeInsets.only(left: index == 0 ? 0 : 8),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: fillColor,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(OwnerRadius.control),
                         border: Border.all(
                           color: borderColor,
-                          width: isActive ? 1.75 : 1,
+                          width: isActive ? 2 : 1,
                         ),
                       ),
                       child: hasChar
@@ -535,18 +470,18 @@ class _OtpCodeFieldState extends State<OtpCodeField> {
                               style: const TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.bold,
-                                color: _ink,
+                                color: OwnerColors.ink,
                                 fontFeatures: [FontFeature.tabularFigures()],
                               ),
                             )
                           : isActive
-                          ? Container(width: 2, height: 22, color: _plum)
+                          ? Container(width: 2, height: 22, color: OwnerColors.primary)
                           : Container(
                               width: 6,
                               height: 6,
                               decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: _borderThin,
+                                color: OwnerColors.border,
                               ),
                             ),
                     ),
@@ -608,11 +543,14 @@ class OtpResendRow extends StatelessWidget {
       builder: (context, _) {
         final active = cooldown.isActive;
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          padding: const EdgeInsets.symmetric(
+            horizontal: OwnerSpace.s12,
+            vertical: OwnerSpace.s4,
+          ),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _borderThin),
+            color: OwnerColors.surface,
+            borderRadius: BorderRadius.circular(OwnerRadius.control),
+            border: Border.all(color: OwnerColors.border),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -620,16 +558,18 @@ class OtpResendRow extends StatelessWidget {
               Icon(
                 active ? Icons.schedule : Icons.refresh,
                 size: 16,
-                color: active ? _mutedInk : _plum,
+                color: active ? OwnerColors.muted : OwnerColors.primary,
               ),
-              const SizedBox(width: 4),
-              TextButton(
-                key: buttonKey,
-                onPressed: (busy || !cooldown.canResend) ? null : onResend,
-                child: Text(
-                  active
-                      ? 'Resend code in ${cooldown.remainingSeconds}s'
-                      : 'Resend code',
+              const SizedBox(width: OwnerSpace.s4),
+              Flexible(
+                child: TextButton(
+                  key: buttonKey,
+                  onPressed: (busy || !cooldown.canResend) ? null : onResend,
+                  child: Text(
+                    active
+                        ? 'Resend code in ${cooldown.remainingSeconds}s'
+                        : 'Resend code',
+                  ),
                 ),
               ),
             ],
@@ -838,24 +778,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     if (otp) {
       return CashierPage(
-        title: 'Verify phone',
+        titleWidget: const ParthVastraBrand(),
         children: [
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(OwnerSpace.s16),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _borderThin),
+              color: OwnerColors.surface,
+              borderRadius: BorderRadius.circular(OwnerRadius.control),
+              border: Border.all(color: OwnerColors.border),
             ),
             child: Row(
               children: [
-                const Icon(Icons.sms_outlined, color: _plum),
-                const SizedBox(width: 12),
+                const Icon(Icons.sms_outlined, color: OwnerColors.primary),
+                const SizedBox(width: OwnerSpace.s12),
                 Expanded(
                   child: Text(
                     'Enter the 6-digit SMS code sent to $_pendingPhone.',
                     style: const TextStyle(
-                      color: _ink,
+                      color: OwnerColors.ink,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -863,7 +803,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: OwnerSpace.s16),
           OtpCodeField(
             fieldKey: const ValueKey('otp_input'),
             controller: _otpController,
@@ -871,20 +811,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             hasError: _error != null,
             onSubmitted: _verifyOtp,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: OwnerSpace.s16),
           FilledButton(
             key: const ValueKey('verify_otp_button'),
             onPressed: _busy ? null : _verifyOtp,
             child: Text(_busy ? 'Please wait…' : 'Verify code'),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: OwnerSpace.s12),
           OtpResendRow(
             buttonKey: const ValueKey('resend_otp_button'),
             cooldown: _cooldown,
             busy: _busy,
             onResend: () => _sendOtp(resend: true),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: OwnerSpace.s4),
           TextButton(
             key: const ValueKey('change_phone_button'),
             onPressed: _busy
@@ -903,29 +843,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     return CashierPage(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      padding: const EdgeInsets.symmetric(
+        horizontal: OwnerSpace.s24,
+        vertical: OwnerSpace.s32,
+      ),
       children: [
-        const SizedBox(height: 12),
-        const Text(
-          'Parth Fashion',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.8,
-            color: _plum,
-          ),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: OwnerSpace.s8),
+        const ParthVastraBrand(fontSize: 22),
+        const SizedBox(height: OwnerSpace.s8),
         const Text(
           'Staff sign in',
           style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.4,
-            color: _ink,
+            color: OwnerColors.ink,
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: OwnerSpace.s24),
         if (flags.email && flags.phone) ...[
           SegmentedButton<_AuthMethod>(
             key: const ValueKey('auth_method_toggle'),
@@ -946,7 +881,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ? null
                 : (selection) => _selectMethod(selection.first),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: OwnerSpace.s24),
         ],
         if (isMobile) ...[
           TextField(
@@ -967,7 +902,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
             onSubmitted: (_) => _sendOtp(),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: OwnerSpace.s24),
           FilledButton(
             key: const ValueKey('send_otp_button'),
             onPressed: _busy ? null : () => _sendOtp(),
@@ -982,7 +917,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             autofillHints: const [AutofillHints.email],
             decoration: const InputDecoration(labelText: 'Email'),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: OwnerSpace.s16),
           TextField(
             key: const ValueKey('password_input'),
             controller: _passwordController,
@@ -993,13 +928,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             decoration: const InputDecoration(labelText: 'Password'),
             onSubmitted: (_) => _submitEmail(),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: OwnerSpace.s24),
           FilledButton(
             key: const ValueKey('email_signin_button'),
             onPressed: _busy ? null : _submitEmail,
             child: _busy && !_googleBusy
                 ? const Row(
                     mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       SizedBox(
                         width: 18,
@@ -1009,75 +945,59 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           color: Colors.white,
                         ),
                       ),
-                      SizedBox(width: 10),
-                      Text('Signing in…'),
+                      SizedBox(width: OwnerSpace.s8),
+                      Flexible(child: Text('Signing in…')),
                     ],
                   )
                 : const Text('Sign in'),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: OwnerSpace.s16),
           const Row(
             children: [
-              Expanded(child: Divider(color: _borderThin)),
+              Expanded(child: Divider(color: OwnerColors.border)),
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
+                padding: EdgeInsets.symmetric(horizontal: OwnerSpace.s12),
                 child: Text(
                   'or',
-                  style: TextStyle(fontSize: 13, color: _mutedInk),
+                  style: TextStyle(fontSize: 13, color: OwnerColors.muted),
                 ),
               ),
-              Expanded(child: Divider(color: _borderThin)),
+              Expanded(child: Divider(color: OwnerColors.border)),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: OwnerSpace.s16),
           OutlinedButton(
             key: const ValueKey('google_signin_button'),
             onPressed: _busy ? null : _submitGoogle,
             style: OutlinedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: _ink,
-              minimumSize: const Size.fromHeight(52),
-              side: const BorderSide(color: _borderThin),
+              backgroundColor: OwnerColors.surface,
+              foregroundColor: OwnerColors.ink,
+              side: const BorderSide(color: OwnerColors.border),
             ),
             child: _busy && _googleBusy
                 ? const Row(
                     mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: _plum,
+                          color: OwnerColors.primary,
                         ),
                       ),
-                      SizedBox(width: 10),
-                      Text('Opening Google…'),
+                      SizedBox(width: OwnerSpace.s12),
+                      Flexible(child: Text('Opening Google…')),
                     ],
                   )
-                : Row(
+                : const Row(
                     mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Container(
-                        width: 22,
-                        height: 22,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: _bgIvory,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: _borderThin),
-                        ),
-                        child: const Text(
-                          'G',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: _plum,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const Text('Continue with Google'),
+                      GoogleGMark(size: 20),
+                      SizedBox(width: OwnerSpace.s12),
+                      Flexible(child: Text('Continue with Google')),
                     ],
                   ),
           ),
@@ -1166,44 +1086,39 @@ class _VerifyAccessScreenState extends ConsumerState<VerifyAccessScreen> {
 
   @override
   Widget build(BuildContext context) => CashierPage(
-    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
+    padding: const EdgeInsets.symmetric(
+      horizontal: OwnerSpace.s24,
+      vertical: OwnerSpace.s48,
+    ),
     children: [
-      const Text(
-        'Parth Fashion',
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.8,
-          color: _plum,
-        ),
-      ),
-      const SizedBox(height: 8),
+      const ParthVastraBrand(fontSize: 22),
+      const SizedBox(height: OwnerSpace.s8),
       const Text(
         'Checking owner access',
         style: TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.4,
-          color: _ink,
+          color: OwnerColors.ink,
         ),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: OwnerSpace.s16),
       if (_checking) ...[
         const LinearProgressIndicator(),
-        const SizedBox(height: 12),
+        const SizedBox(height: OwnerSpace.s12),
         const Text(
           'Confirming this account is the store owner…',
-          style: TextStyle(fontSize: 14, color: _mutedInk),
+          style: TextStyle(fontSize: 14, color: OwnerColors.muted),
         ),
       ] else ...[
         InlineError(_error),
-        const SizedBox(height: 16),
+        const SizedBox(height: OwnerSpace.s16),
         FilledButton(
           key: const ValueKey('verify_retry_button'),
           onPressed: _verify,
           child: const Text('Try again'),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: OwnerSpace.s12),
         OutlinedButton(
           key: const ValueKey('verify_signout_button'),
           onPressed: _signOut,
@@ -1398,8 +1313,13 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
 
   @override
   Widget build(BuildContext context) => CashierPage(
-    title: 'Parth Fashion',
-    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+    titleWidget: const ParthVastraBrand(),
+    padding: const EdgeInsets.fromLTRB(
+      OwnerSpace.s24,
+      OwnerSpace.s8,
+      OwnerSpace.s24,
+      OwnerSpace.s24,
+    ),
     actions: [
       IconButton(
         key: const ValueKey('settings_button'),
@@ -1415,15 +1335,15 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
           fontSize: 26,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.4,
-          color: _ink,
+          color: OwnerColors.ink,
         ),
       ),
-      const SizedBox(height: 4),
+      const SizedBox(height: OwnerSpace.s4),
       const Text(
         'Enter the customer’s 6-digit pass code.',
-        style: TextStyle(fontSize: 14, color: _mutedInk),
+        style: TextStyle(fontSize: 14, color: OwnerColors.muted),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: OwnerSpace.s16),
       TextField(
         key: const ValueKey('customer_code_input'),
         controller: _code,
@@ -1435,23 +1355,27 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
           fontSize: 32,
           letterSpacing: 4,
           fontWeight: FontWeight.w700,
-          color: _ink,
+          color: OwnerColors.ink,
           fontFeatures: [FontFeature.tabularFigures()],
         ),
         inputFormatters: const [_DigitCodeInputFormatter()],
         decoration: const InputDecoration(
           hintText: '123 456',
-          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: OwnerSpace.s16,
+            vertical: OwnerSpace.s16,
+          ),
         ),
         onSubmitted: (_) => _lookup(),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: OwnerSpace.s16),
       FilledButton(
         key: const ValueKey('lookup_submit_button'),
         onPressed: _busy ? null : _lookup,
         child: _busy
             ? const Row(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   SizedBox(
                     width: 18,
@@ -1461,8 +1385,8 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
                       color: Colors.white,
                     ),
                   ),
-                  SizedBox(width: 10),
-                  Text('Looking up…'),
+                  SizedBox(width: OwnerSpace.s12),
+                  Flexible(child: Text('Looking up…')),
                 ],
               )
             : const Text('Find card'),
@@ -1668,11 +1592,11 @@ class _OwnerSettingsDialogState extends ConsumerState<OwnerSettingsDialog> {
             children: [
               if (flags.phone) ...[
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(OwnerSpace.s16),
                   decoration: BoxDecoration(
-                    color: _bgIvory,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _borderThin),
+                    color: OwnerColors.bg,
+                    borderRadius: BorderRadius.circular(OwnerRadius.control),
+                    border: Border.all(color: OwnerColors.border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1682,9 +1606,9 @@ class _OwnerSettingsDialogState extends ConsumerState<OwnerSettingsDialog> {
                           const Icon(
                             Icons.phone_android,
                             size: 18,
-                            color: _plum,
+                            color: OwnerColors.primary,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: OwnerSpace.s8),
                           Expanded(
                             child: Text(
                               'Mobile number',
@@ -1693,18 +1617,18 @@ class _OwnerSettingsDialogState extends ConsumerState<OwnerSettingsDialog> {
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
+                              horizontal: OwnerSpace.s8,
+                              vertical: OwnerSpace.s4,
                             ),
                             decoration: BoxDecoration(
                               color: hasPhone
-                                  ? _plum.withValues(alpha: 0.1)
-                                  : Colors.white,
+                                  ? OwnerColors.primary.withValues(alpha: 0.1)
+                                  : OwnerColors.surface,
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(
                                 color: hasPhone
-                                    ? _plum.withValues(alpha: 0.35)
-                                    : _borderThin,
+                                    ? OwnerColors.primary.withValues(alpha: 0.35)
+                                    : OwnerColors.border,
                               ),
                             ),
                             child: Text(
@@ -1712,13 +1636,15 @@ class _OwnerSettingsDialogState extends ConsumerState<OwnerSettingsDialog> {
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
-                                color: hasPhone ? _plum : _mutedInk,
+                                color: hasPhone
+                                    ? OwnerColors.primary
+                                    : OwnerColors.muted,
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: OwnerSpace.s12),
                       if (!_editingPhone) ...[
                         Text(
                           hasPhone
@@ -1730,11 +1656,11 @@ class _OwnerSettingsDialogState extends ConsumerState<OwnerSettingsDialog> {
                             fontWeight: hasPhone
                                 ? FontWeight.w600
                                 : FontWeight.normal,
-                            color: _ink,
+                            color: OwnerColors.ink,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: OwnerSpace.s12),
                         OutlinedButton.icon(
                           key: const ValueKey('settings_manage_phone_button'),
                           onPressed: _busy
@@ -1755,9 +1681,12 @@ class _OwnerSettingsDialogState extends ConsumerState<OwnerSettingsDialog> {
                       ] else if (_pendingPhone == null) ...[
                         const Text(
                           'Verify a +91 number to sign in with SMS OTP on this same account.',
-                          style: TextStyle(fontSize: 12.5, color: _mutedInk),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: OwnerColors.muted,
+                          ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: OwnerSpace.s12),
                         TextField(
                           key: const ValueKey('settings_phone_input'),
                           controller: _phoneController,
@@ -1775,7 +1704,7 @@ class _OwnerSettingsDialogState extends ConsumerState<OwnerSettingsDialog> {
                           ),
                           onSubmitted: (_) => _sendPhoneOtp(),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: OwnerSpace.s12),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
@@ -1788,7 +1717,7 @@ class _OwnerSettingsDialogState extends ConsumerState<OwnerSettingsDialog> {
                                     }),
                               child: const Text('Cancel'),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: OwnerSpace.s8),
                             FilledButton(
                               key: const ValueKey('settings_send_otp_button'),
                               style: compactButton,
@@ -1800,7 +1729,10 @@ class _OwnerSettingsDialogState extends ConsumerState<OwnerSettingsDialog> {
                       ] else ...[
                         Text(
                           'Enter the 6-digit SMS code sent to $_pendingPhone.',
-                          style: const TextStyle(fontSize: 13, color: _ink),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: OwnerColors.ink,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         OtpCodeField(
@@ -2047,10 +1979,19 @@ class _CardScreenState extends ConsumerState<CardScreen> {
   @override
   Widget build(BuildContext context) {
     final blocked = _busy || _pending != null;
+    final activeColor =
+        _card.giftReady ? OwnerColors.success : OwnerColors.primary;
+
     return PopScope(
       canPop: !blocked,
       child: CashierPage(
-        title: 'Loyalty card',
+        titleWidget: const ParthVastraBrand(),
+        padding: const EdgeInsets.fromLTRB(
+          OwnerSpace.s24,
+          OwnerSpace.s8,
+          OwnerSpace.s24,
+          OwnerSpace.s24,
+        ),
         children: [
           Text(
             _card.name,
@@ -2058,21 +1999,24 @@ class _CardScreenState extends ConsumerState<CardScreen> {
               fontSize: 26,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.3,
-              color: _ink,
+              color: OwnerColors.ink,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: OwnerSpace.s4),
           Text(
             'Cycle ${_card.cycle}',
-            style: const TextStyle(fontSize: 14, color: _mutedInk),
+            style: const TextStyle(fontSize: 14, color: OwnerColors.muted),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: OwnerSpace.s24),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            padding: const EdgeInsets.symmetric(
+              horizontal: OwnerSpace.s24,
+              vertical: OwnerSpace.s24,
+            ),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _borderThin),
+              color: OwnerColors.surface,
+              borderRadius: BorderRadius.circular(OwnerRadius.card),
+              border: Border.all(color: OwnerColors.border),
             ),
             child: Column(
               children: [
@@ -2083,32 +2027,51 @@ class _CardScreenState extends ConsumerState<CardScreen> {
                     fontSize: 48,
                     fontWeight: FontWeight.w700,
                     height: 1.05,
-                    color: _ink,
+                    color: OwnerColors.ink,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: OwnerSpace.s8),
                 Semantics(
                   liveRegion: _card.giftReady,
-                  child: Text(
-                    _card.giftReady
-                        ? 'Gift ready to redeem'
-                        : 'Stamps collected',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: _card.giftReady ? _plum : _mutedInk,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (_card.giftReady) ...[
+                        const Icon(
+                          Icons.check_circle_outline,
+                          size: 18,
+                          color: OwnerColors.success,
+                        ),
+                        const SizedBox(width: OwnerSpace.s4),
+                      ],
+                      Flexible(
+                        child: Text(
+                          _card.giftReady
+                              ? 'Gift ready to redeem'
+                              : 'Stamps collected',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: _card.giftReady
+                                ? OwnerColors.success
+                                : OwnerColors.muted,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: OwnerSpace.s24),
                 Semantics(
                   label: '${_card.stamps} of ${_card.required} stamps',
                   child: ExcludeSemantics(
                     child: Wrap(
                       alignment: WrapAlignment.center,
-                      spacing: 10,
-                      runSpacing: 10,
+                      spacing: OwnerSpace.s12,
+                      runSpacing: OwnerSpace.s12,
                       children: List.generate(_card.required, (index) {
                         final last = index == _card.required - 1;
                         final filled =
@@ -2120,14 +2083,14 @@ class _CardScreenState extends ConsumerState<CardScreen> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: filled ? _plum : _bgIvory,
+                            color: filled ? activeColor : OwnerColors.bg,
                             border: Border.all(
                               color: filled
-                                  ? _plum
+                                  ? activeColor
                                   : last
-                                  ? _plum.withValues(alpha: 0.45)
-                                  : _borderThin,
-                              width: filled ? 1.5 : 1,
+                                  ? OwnerColors.primary.withValues(alpha: 0.45)
+                                  : OwnerColors.border,
+                              width: 1,
                             ),
                           ),
                           child: Icon(
@@ -2138,10 +2101,10 @@ class _CardScreenState extends ConsumerState<CardScreen> {
                                 : Icons.circle_outlined,
                             size: last || filled ? 20 : 12,
                             color: filled
-                                ? Colors.white
+                                ? OwnerColors.onPrimary
                                 : last
-                                ? _plum.withValues(alpha: 0.65)
-                                : _borderThin,
+                                ? OwnerColors.primary
+                                : OwnerColors.border,
                           ),
                         );
                       }),
@@ -2151,7 +2114,7 @@ class _CardScreenState extends ConsumerState<CardScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: OwnerSpace.s24),
           FilledButton(
             key: const ValueKey('card_primary_action'),
             onPressed: blocked
@@ -2162,6 +2125,7 @@ class _CardScreenState extends ConsumerState<CardScreen> {
             child: _busy
                 ? const Row(
                     mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       SizedBox(
                         width: 18,
@@ -2171,8 +2135,8 @@ class _CardScreenState extends ConsumerState<CardScreen> {
                           color: Colors.white,
                         ),
                       ),
-                      SizedBox(width: 10),
-                      Text('Updating…'),
+                      SizedBox(width: OwnerSpace.s12),
+                      Flexible(child: Text('Updating…')),
                     ],
                   )
                 : Text(
@@ -2182,7 +2146,7 @@ class _CardScreenState extends ConsumerState<CardScreen> {
                   ),
           ),
           if (_card.stamps > 0) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: OwnerSpace.s12),
             OutlinedButton(
               key: const ValueKey('card_undo_action'),
               onPressed: blocked ? null : () => _start(CardAction.undo),
@@ -2190,7 +2154,7 @@ class _CardScreenState extends ConsumerState<CardScreen> {
             ),
           ],
           if (!_busy && _pending != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: OwnerSpace.s12),
             OutlinedButton(
               key: const ValueKey('card_retry_action'),
               onPressed: _send,

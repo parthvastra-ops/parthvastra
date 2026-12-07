@@ -1,58 +1,43 @@
 'use client';
 
 import { createBrowserClient } from '@supabase/ssr';
+import { AlertCircle, Check, CheckCircle2, Copy, Gift, Navigation, Star } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { apiUrl, type CustomerCard, type StoreBrand, supabaseConfig } from '../lib/config';
 import { fetchCustomerPass, joinCustomerPass } from '../lib/customer-api';
 import { buildDirectionsUrl, buildGoogleReviewUrl, isRealAddress } from '../lib/store-links';
+import { BRAND_NAME, Brand } from './brand';
+import { GoogleMark } from './google-mark';
+import { Alert, AlertDescription, AlertTitle } from './ui/alert';
+import { Button, buttonVariants } from './ui/button';
+import { Card, CardContent } from './ui/card';
+import { Progress } from './ui/progress';
+import { Skeleton } from './ui/skeleton';
 
-const primary = 'min-h-12 w-full rounded-xl bg-[var(--wine)] px-4 py-3 font-semibold text-white disabled:opacity-60';
 const POLL_MS = 5000;
 
 export function StorePassHeader({ branding }: { branding: StoreBrand }) {
   const directionsUrl = buildDirectionsUrl(branding);
-  const addressText = isRealAddress(branding.address) ? branding.address.trim() : null;
 
   return (
-    <header className="flex items-start justify-between gap-3 text-left">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        {branding.logo_url && (
-          <img
-            className="size-12 shrink-0 rounded-xl object-contain"
-            src={branding.logo_url}
-            alt=""
-          />
-        )}
-        <div className="min-w-0 flex-1">
-          <h1 className="break-words text-2xl leading-tight text-[var(--wine)] sm:text-3xl">
-            {branding.name}
-          </h1>
-          {addressText && (
-            <p className="mt-1 break-words text-sm text-[#665447]">{addressText}</p>
-          )}
-        </div>
+    <header className="mb-4 flex min-h-12 items-center justify-between gap-3">
+      <div className="min-w-0 flex-1">
+        <Brand className="max-w-full break-words" />
       </div>
       {directionsUrl && (
         <a
           href={directionsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Directions to ${branding.name}`}
-          className="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--line)] bg-white px-3 py-2 text-sm font-semibold text-[var(--wine)] transition-colors hover:bg-[#f8eddd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wine)]"
+          aria-label={`Directions to ${BRAND_NAME}`}
+          className={buttonVariants({
+            variant: 'outline',
+            size: 'icon',
+            className: 'shrink-0 px-3',
+          })}
         >
-          <svg
-            viewBox="0 0 24 24"
-            className="size-4 shrink-0"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <polygon points="3 11 22 2 13 21 11 13 3 11" />
-          </svg>
-          <span className="max-[359px]:sr-only">Directions</span>
+          <Navigation className="size-4 shrink-0 text-[var(--wine)]" aria-hidden="true" />
+          <span className="max-[359px]:sr-only text-[var(--ink)]">Directions</span>
         </a>
       )}
     </header>
@@ -64,29 +49,29 @@ export function StoreReviewLink({ branding }: { branding: StoreBrand }) {
   if (!reviewUrl) return null;
 
   return (
-    <div className="mt-5 text-center">
+    <div className="mt-4 text-center">
       <a
         href={reviewUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-[var(--wine)] underline decoration-[var(--line)] underline-offset-4 transition-colors hover:bg-[#fffaf3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wine)]"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[12px] px-4 py-2 text-sm font-medium text-[var(--wine)] underline decoration-[var(--line)] underline-offset-4 transition-colors hover:bg-[var(--surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wine)] motion-reduce:transition-none"
       >
-        <svg
-          viewBox="0 0 24 24"
-          className="size-4 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-        </svg>
+        <Star className="size-4 shrink-0" aria-hidden="true" />
         <span>Review us on Google</span>
       </a>
-      <p className="mt-0.5 text-xs text-[#665447]">Optional — share feedback anytime</p>
+      <p className="mt-1 text-xs text-[var(--muted)]">Optional — share feedback anytime</p>
     </div>
+  );
+}
+
+function StoreSecondaryInfo({ branding }: { branding: StoreBrand }) {
+  const addressText = isRealAddress(branding.address) ? branding.address.trim() : null;
+  if (!addressText) return null;
+
+  return (
+    <p className="mt-4 break-words text-center text-sm text-[var(--muted)]">
+      {addressText}
+    </p>
   );
 }
 
@@ -94,31 +79,36 @@ function isInAppBrowser(ua: string) {
   return /Instagram|FBAN|FBAV|WhatsApp|Line\/|Snapchat|; wv\)/i.test(ua);
 }
 
-function StampSlot({ filled, isGift }: { filled: boolean; isGift: boolean }) {
-  const base = 'flex size-9 items-center justify-center rounded-full border transition-all duration-200';
+function StampSlot({
+  filled,
+  isGift,
+  rewardReady,
+}: {
+  filled: boolean;
+  isGift: boolean;
+  rewardReady: boolean;
+}) {
+  const activeColor = rewardReady
+    ? 'border-[var(--success)] bg-[var(--success)] text-white'
+    : 'border-[var(--wine)] bg-[var(--wine)] text-white';
+
   const style = filled
-    ? isGift
-      ? 'border-[var(--wine)] bg-[var(--wine)] text-[#fffaf3] ring-2 ring-[#e5d2bd] shadow-[0_4px_12px_-4px_rgba(112,34,56,0.55)]'
-      : 'border-[var(--wine)] bg-[var(--wine)] text-[#fffaf3] shadow-[0_2px_8px_-3px_rgba(112,34,56,0.45)]'
+    ? activeColor
     : isGift
-      ? 'border-[var(--line)] bg-[#f8eddd] text-[var(--wine)]/70'
-      : 'border-dashed border-[#ceb89e] bg-[#fffaf3] text-[#9b8473]';
+      ? 'border-[var(--line)] bg-[var(--paper)] text-[var(--wine)]'
+      : 'border-[var(--line)] bg-[var(--surface)] text-[var(--muted)]';
+
   return (
-    <span className={`${base} ${style}`} aria-hidden="true">
+    <span
+      className={`flex size-10 items-center justify-center rounded-full border ${style}`}
+      aria-hidden="true"
+    >
       {isGift ? (
-        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M20 12v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8" />
-          <path d="M2 7h20v5H2z" />
-          <path d="M12 21V7" />
-          <path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z" />
-          <path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z" />
-        </svg>
+        <Gift className="size-4" />
       ) : filled ? (
-        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <path d="M5 13l4 4L19 7" />
-        </svg>
+        <Check className="size-4 stroke-[2.5]" />
       ) : (
-        <span className="size-1.5 rounded-full bg-[#d8c3ab]" />
+        <span className="size-1.5 rounded-full bg-[var(--line)]" />
       )}
     </span>
   );
@@ -126,19 +116,23 @@ function StampSlot({ filled, isGift }: { filled: boolean; isGift: boolean }) {
 
 function CardSkeleton() {
   return (
-    <div className="mt-7 animate-pulse" aria-label="Loading your loyalty card">
-      <div className="rounded-2xl border border-[var(--line)] bg-[#f8eddd] px-4 py-6">
-        <div className="mx-auto h-3.5 w-36 rounded bg-[#e5d2bd]" />
-        <div className="mx-auto mt-3 h-11 w-44 rounded bg-[#e5d2bd]" />
-        <div className="mx-auto mt-3 h-5 w-24 rounded bg-[#e5d2bd]" />
+    <div className="space-y-6" aria-label="Loading your loyalty card">
+      <div className="space-y-3 py-2 text-center">
+        <Skeleton className="mx-auto h-3.5 w-40" />
+        <Skeleton className="mx-auto h-12 w-48" />
+        <Skeleton className="mx-auto h-8 w-24" />
       </div>
-      <div className="mt-6 border-t border-dashed border-[var(--line)] pt-5">
-        <div className="flex justify-center gap-2.5">
+      <div className="space-y-4 border-t border-[var(--line)] pt-6">
+        <div className="flex justify-between">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-4 w-12" />
+        </div>
+        <Skeleton className="h-2 w-full" />
+        <div className="flex justify-center gap-2">
           {Array.from({ length: 5 }, (_, index) => (
-            <span key={index} className="size-9 rounded-full bg-[#e5d2bd]" />
+            <Skeleton key={index} className="size-10 rounded-full" />
           ))}
         </div>
-        <div className="mx-auto mt-3 h-4 w-28 rounded bg-[#e5d2bd]" />
       </div>
     </div>
   );
@@ -359,90 +353,173 @@ export default function LoyaltyCard({ slug, store, authFailed }: {
         : `Updated ${ageSeconds}s ago`;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-10">
-      <section className="overflow-hidden rounded-3xl border border-[var(--line)] bg-[#fffaf3] shadow-[0_20px_60px_-40px_#73243a]">
-        <div className="h-2 bg-[var(--wine)]" />
-        <div className="px-5 py-7 text-center sm:px-8 sm:py-8">
-          <StorePassHeader branding={branding} />
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-8 sm:px-6">
+      <StorePassHeader branding={branding} />
 
+      <Card>
+        <CardContent className="space-y-6">
           {offline && phase !== 'card' && (
-            <p className="mt-4 rounded-xl border border-[var(--line)] bg-[#f8eddd] px-3 py-2 text-sm text-[var(--wine)]" role="status">
-              You’re offline. Connect to the internet to load your card.
-            </p>
+            <Alert>
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-[var(--wine)]" aria-hidden="true" />
+              <AlertDescription>
+                You’re offline. Connect to the internet to load your card.
+              </AlertDescription>
+            </Alert>
           )}
 
           {phase === 'loading' && <CardSkeleton />}
 
           {phase === 'login' && (
-            <div className="mt-8 space-y-3">
+            <div className="space-y-6">
               {inApp && (
-                <div className="rounded-xl border border-[var(--line)] bg-[#f8eddd] px-3 py-3 text-left text-sm text-[#4f3e32]">
-                  <p className="font-semibold text-[var(--wine)]">Open in Chrome or Safari</p>
-                  <p className="mt-1">Google sign-in is often blocked inside Instagram or WhatsApp browsers. Tap the menu (⋯ or ⋮) and choose <strong>Open in browser</strong>.</p>
-                  <button type="button" className="mt-2 font-semibold text-[var(--wine)] underline underline-offset-4" onClick={copyLink}>
-                    {copiedLink ? 'Link copied' : 'Copy page link'}
-                  </button>
-                </div>
+                <Alert>
+                  <AlertCircle className="mt-0.5 size-4 shrink-0 text-[var(--wine)]" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <AlertTitle className="text-[var(--wine)]">Open in Chrome or Safari</AlertTitle>
+                    <AlertDescription className="text-[var(--muted)]">
+                      Google sign-in is often blocked inside Instagram or WhatsApp browsers. Tap the menu (⋯ or ⋮) and choose <strong>Open in browser</strong>.
+                    </AlertDescription>
+                    <button
+                      type="button"
+                      className="mt-2 inline-flex min-h-11 items-center font-semibold text-[var(--wine)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wine)]"
+                      onClick={copyLink}
+                    >
+                      {copiedLink ? 'Link copied' : 'Copy page link'}
+                    </button>
+                  </div>
+                </Alert>
               )}
-              <button className={primary} onClick={signIn} disabled={busy || offline}>
-                {busy ? 'Opening Google…' : 'Continue with Google'}
-              </button>
-              <p className="text-sm text-[#665447]">Your name and email are used only for your loyalty card</p>
+
+              <div className="space-y-2">
+                <h1 className="text-2xl font-bold leading-tight text-[var(--ink)]">
+                  Your loyalty card
+                </h1>
+                <p className="text-sm text-[var(--muted)]">
+                  Sign in with Google to get your 6-digit checkout code and track stamps. Your name and email are used only for your loyalty card.
+                </p>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={signIn}
+                disabled={busy || offline}
+              >
+                <GoogleMark />
+                <span>{busy ? 'Opening Google…' : 'Continue with Google'}</span>
+              </Button>
             </div>
           )}
 
           {phase === 'error' && (
-            <button className={primary + ' mt-8'} onClick={() => {
-              setError('');
-              setPhase('loading');
-              retry(value => value + 1);
-            }}>Try again</button>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <h1 className="text-2xl font-bold leading-tight text-[var(--ink)]">
+                  Couldn’t open your card
+                </h1>
+                <p className="text-sm text-[var(--muted)]">
+                  Something interrupted the connection to the store.
+                </p>
+              </div>
+              <Button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setPhase('loading');
+                  retry(value => value + 1);
+                }}
+              >
+                Try again
+              </Button>
+            </div>
           )}
 
           {phase === 'card' && card && (
-            <div className="mt-7">
-              <div className="rounded-2xl border border-[var(--line)] bg-[#f8eddd] px-3 py-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]">
-                <p id="billing-label" className="text-xs font-semibold uppercase tracking-[0.14em] text-[#665447]">
-                  Show this code at billing
+            <div>
+              <div className="py-2 text-center">
+                <p id="billing-label" className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+                  Show this code at checkout
                 </p>
-                <p aria-describedby="billing-label" className="mt-2.5 select-all whitespace-nowrap font-mono text-[clamp(2.25rem,11vw,3.75rem)] font-bold leading-none tracking-tight text-[var(--ink)] tabular-nums">
+                <p
+                  aria-describedby="billing-label"
+                  className="mt-3 select-all whitespace-nowrap font-mono text-[clamp(2.25rem,11vw,3.5rem)] font-bold leading-none tracking-tight text-[var(--ink)] tabular-nums"
+                >
                   {card.code.slice(0, 3) + ' ' + card.code.slice(3)}
                 </p>
-                <button className="mt-2 min-h-11 px-3 text-sm font-semibold text-[var(--wine)] underline underline-offset-4" onClick={copyCode}>
-                  {copied ? 'Copied' : 'Copy code'}
-                </button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="auto"
+                  className="mt-3"
+                  onClick={copyCode}
+                >
+                  <Copy className="size-4 shrink-0" aria-hidden="true" />
+                  <span>{copied ? 'Copied' : 'Copy code'}</span>
+                </Button>
               </div>
 
-              <div className="mt-6 border-t border-dashed border-[var(--line)] pt-5">
-                <div className="flex flex-wrap items-center justify-center gap-2.5" aria-label={`${card.stamps} of ${card.stamps_required} stamps`}>
+              <div className="mt-6 border-t border-[var(--line)] pt-6">
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="font-semibold text-[var(--ink)]">
+                    {card.stamps} of {card.stamps_required} stamps
+                  </span>
+                  <span className="text-xs text-[var(--muted)]">
+                    {card.gift_ready
+                      ? 'Ready to redeem'
+                      : `${Math.max(0, card.stamps_required - card.stamps)} left`}
+                  </span>
+                </div>
+
+                <Progress
+                  value={card.stamps}
+                  max={card.stamps_required}
+                  ready={card.gift_ready}
+                  label={`${card.stamps} of ${card.stamps_required} stamps`}
+                  className="mt-3"
+                />
+
+                <div
+                  className="mt-4 flex flex-wrap items-center justify-center gap-2"
+                  aria-label={`${card.stamps} of ${card.stamps_required} stamps`}
+                >
                   {Array.from({ length: card.stamps_required }, (_, index) => {
                     const isGift = index === card.stamps_required - 1;
                     const filled = index < card.stamps || (isGift && card.gift_ready);
-                    return <StampSlot key={index} filled={filled} isGift={isGift} />;
+                    return (
+                      <StampSlot
+                        key={index}
+                        filled={filled}
+                        isGift={isGift}
+                        rewardReady={card.gift_ready}
+                      />
+                    );
                   })}
                 </div>
-                <p className="mt-3 text-sm font-medium text-[#4f3e32]">
-                  {card.stamps} of {card.stamps_required} stamps
-                </p>
+
                 {card.gift_ready && (
-                  <p className="mx-auto mt-3 flex w-fit items-center justify-center gap-2 rounded-xl border border-[var(--wine)]/25 bg-[#f8eddd] px-3.5 py-2 text-sm font-semibold text-[var(--wine)]" role="status">
-                    <span className="size-2 rounded-full bg-[var(--wine)]" aria-hidden="true" />
-                    Gift ready! Show your code at billing
-                  </p>
+                  <Alert variant="success" className="mt-4 items-center">
+                    <CheckCircle2 className="size-4 shrink-0 text-[var(--success)]" aria-hidden="true" />
+                    <AlertTitle>Reward ready — show this code at checkout</AlertTitle>
+                  </Alert>
                 )}
-                <p className="mx-auto mt-2.5 flex w-fit items-center justify-center gap-1.5 text-xs text-[#7b6759]" role="status">
-                  <span
-                    className={`size-1.5 rounded-full ${offline || retrying ? 'bg-[#b7791f]' : 'bg-[var(--wine)]/55'}`}
-                    aria-hidden="true"
-                  />
+
+                <p className="mt-4 text-center text-xs text-[var(--muted)]" role="status">
                   {statusLabel}
                 </p>
               </div>
             </div>
           )}
-          {error && <p className="mt-4 text-sm text-[var(--wine)]" role="alert">{error}</p>}
-        </div>
-      </section>
+
+          {error && (
+            <Alert variant="destructive" role="alert">
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-[var(--error)]" aria-hidden="true" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
+
+      <StoreSecondaryInfo branding={branding} />
       <StoreReviewLink branding={branding} />
     </main>
   );

@@ -134,7 +134,7 @@ void main() {
 
         await tester.pumpWidget(_app(child: const LoginScreen(), gateway: gateway));
 
-        expect(find.text('Parth Fashion'), findsOneWidget);
+        expect(find.text('Parth Vastra'), findsOneWidget);
         expect(find.text('Staff sign in'), findsOneWidget);
         expect(find.text('Email'), findsOneWidget);
         expect(find.text('Password'), findsOneWidget);
@@ -550,6 +550,42 @@ void main() {
           findsOneWidget,
         );
         expect(find.byKey(const ValueKey('card_retry_action')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Screens remain readable without clipping or overflow at 320px width and 200% text scaling',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        for (final screen in [
+          const LoginScreen(),
+          const LookupScreen(),
+          const CardScreen(
+            card: LoyaltyCard(
+              id: '00000000-0000-0000-0000-000000000001',
+              name: 'Anita Sharma',
+              stamps: 5,
+              required: 5,
+              giftReady: true,
+              cycle: 1,
+            ),
+          ),
+        ]) {
+          await tester.pumpWidget(
+            _app(
+              child: screen,
+              mediaQuery: const MediaQueryData(
+                size: Size(320, 640),
+                textScaler: TextScaler.linear(2.0),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(ParthVastraBrand), findsWidgets);
+        }
       },
     );
   });

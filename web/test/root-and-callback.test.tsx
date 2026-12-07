@@ -59,7 +59,7 @@ test('root HomePage renders the customer loyalty pass without placeholder text a
     fetchStore: async () => sampleStore,
   });
   const passHtml = renderToStaticMarkup(passElement);
-  assert.match(passHtml, /Parth Fashion/);
+  assert.match(passHtml, /Parth Vastra/);
   assert.match(passHtml, /Directions/);
   assert.match(passHtml, /Review us on Google/);
   assert.doesNotMatch(passHtml, /Scan the QR at your store to open your card/);

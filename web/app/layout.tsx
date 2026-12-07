@@ -9,8 +9,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Parth Fashion — Loyalty Card',
-  description: 'Open your Parth Fashion loyalty pass, view your billing code, and track stamps.',
+  title: 'Parth Vastra — Loyalty Card',
+  description: 'Open your Parth Vastra loyalty pass, view your checkout code, and track stamps.',
   referrer: 'no-referrer',
   robots: { index: false, follow: false },
 };

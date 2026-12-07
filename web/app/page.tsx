@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
+import { BRAND_NAME } from '../components/brand';
 import LoyaltyCard from '../components/loyalty-card';
 import StoreErrorFallback from '../components/store-error-fallback';
 import { apiUrl, type StoreBrand, storeSlug } from '../lib/config';
@@ -22,12 +23,9 @@ const loadStore = cache(async (slug: string): Promise<StoreBrand | null> => {
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const slug = storeSlug();
-  const store = await loadStore(slug);
-  const storeName = store?.name?.trim() || 'Parth Fashion';
   return {
-    title: `${storeName} — Loyalty Card`,
-    description: `Open your ${storeName} loyalty pass, view your billing code, and track stamps.`,
+    title: `${BRAND_NAME} — Loyalty Card`,
+    description: `Open your ${BRAND_NAME} loyalty pass, view your checkout code, and track stamps.`,
     robots: { index: false, follow: false },
   };
 }
