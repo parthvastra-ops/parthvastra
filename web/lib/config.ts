@@ -11,7 +11,18 @@ export function apiUrl(path: string) {
   return base.replace(/\/$/, '') + path;
 }
 
+export const DEFAULT_STORE_SLUG = 'parth-fashion';
+
 export const validSlug = (value: string) => value.length <= 80 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+
+export function storeSlug(): string {
+  const configured = process.env.NEXT_PUBLIC_STORE_SLUG?.trim();
+  if (!configured) return DEFAULT_STORE_SLUG;
+  if (!validSlug(configured)) {
+    throw new Error('NEXT_PUBLIC_STORE_SLUG is invalid.');
+  }
+  return configured;
+}
 
 export interface StoreBrand {
   name: string;

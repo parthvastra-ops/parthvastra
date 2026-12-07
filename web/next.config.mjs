@@ -34,13 +34,8 @@ export default function nextConfig() {
             { key: 'Referrer-Policy', value: 'no-referrer' },
             { key: 'X-Frame-Options', value: 'DENY' },
             { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-            { key: 'Content-Security-Policy', value: csp },
-          ],
-        },
-        {
-          source: '/s/:path*',
-          headers: [
             { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+            { key: 'Content-Security-Policy', value: csp },
           ],
         },
       ];

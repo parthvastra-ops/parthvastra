@@ -2,9 +2,9 @@
 
 import { createBrowserClient } from '@supabase/ssr';
 import { useCallback, useEffect, useState } from 'react';
-import { apiUrl, type CustomerCard, type StoreBrand, supabaseConfig } from '../../../lib/config';
-import { fetchCustomerPass, joinCustomerPass } from '../../../lib/customer-api';
-import { buildDirectionsUrl, buildGoogleReviewUrl, isRealAddress } from '../../../lib/store-links';
+import { apiUrl, type CustomerCard, type StoreBrand, supabaseConfig } from '../lib/config';
+import { fetchCustomerPass, joinCustomerPass } from '../lib/customer-api';
+import { buildDirectionsUrl, buildGoogleReviewUrl, isRealAddress } from '../lib/store-links';
 
 const primary = 'min-h-12 w-full rounded-xl bg-[var(--wine)] px-4 py-3 font-semibold text-white disabled:opacity-60';
 const POLL_MS = 5000;
@@ -315,7 +315,6 @@ export default function LoyaltyCard({ slug, store, authFailed }: {
     setError('');
     try {
       const callback = new URL('/auth/callback', window.location.origin);
-      callback.searchParams.set('slug', slug);
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google', options: { redirectTo: callback.toString() },
       });
